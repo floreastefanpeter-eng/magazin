@@ -52,7 +52,7 @@ Pentru salvarea banilor, jocul trebuie publicat și activat *Game Settings → S
 | hărți (mărime, câte NPC-uri, culori, nume) | `src/shared/Maps.luau` |
 | produse | `src/shared/Products.luau` |
 | ținute și uniforme | `src/shared/Outfits.luau` |
-| texte (română / engleză) | `src/shared/Strings.luau` |
+| texte (limba se alege cu `Language` din `Config.luau`; acum engleză) | `src/shared/Strings.luau` |
 | sunete | `src/shared/Sounds.luau` |
 
 O hartă nouă înseamnă o intrare nouă în `Maps.luau`: magazinul, drumurile NPC-urilor, casele și camerele se construiesc singure.

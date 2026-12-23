@@ -11,6 +11,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Outfits = require(ReplicatedStorage.Shared.Outfits)
 local RoundLogic = require(ReplicatedStorage.Shared.RoundLogic)
 local ShoppingList = require(ReplicatedStorage.Shared.ShoppingList)
+local Strings = require(ReplicatedStorage.Shared.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Brains = require(script.Parent.Brains)
 local GuardBot = require(script.Parent.GuardBot)
@@ -31,7 +32,7 @@ type Entry = {
 
 local Round = {}
 
-local BOT_NAMES = { "Gigel", "Costică", "Fane", "Mitică", "Dorel", "Sile" }
+local BOT_NAMES = { "Benny", "Rosie", "Max", "Tina", "Oscar", "Lola" }
 
 local phase: Types.Phase = "intermission"
 local endsAt = 0
@@ -283,7 +284,7 @@ local function assignRoles(layout: Layout.Layout)
 		Brains.addThief(layout, name, ShoppingList.generate(layout, layout.spec.listSize, math.random))
 	end
 	if roster.botShopkeeper then
-		local name = "Nea Gicu (bot)"
+		local name = Strings.get(Config.Language, "bot_shopkeeper")
 		addBotEntry(name, "shopkeeper", "shopkeeper")
 		local keeper = Shopkeepers.spawn(nil, name, Outfits.uniforms[1].outfit, desk, door)
 		GuardBot.run(keeper, layout)

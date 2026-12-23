@@ -151,7 +151,12 @@ local function buildResults(gui: ScreenGui)
 					Size = UDim2.fromScale(0.3, 1),
 					Font = Ui.Mono,
 					TextColor3 = Ui.Grey,
-					Text = State.text(if row.role == "lobby" then "phase_results" else "role_" .. row.role),
+					Text = State.text(
+						if row.role == "lobby"
+							then "phase_results"
+							elseif row.role == "escaped" then "result_escaped"
+							else "role_" .. row.role
+					),
 					TextXAlignment = Enum.TextXAlignment.Left,
 				}),
 				Ui.label({

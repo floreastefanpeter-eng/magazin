@@ -2,6 +2,8 @@
 -- Toate numerele jocului stau aici. Schimbi un numar, se schimba jocul.
 
 return {
+	Language = "en" :: "en" | "ro", -- limba din joc, aceeasi pentru toti
+
 	Round = {
 		Intermission = 20, -- pauza + vot pentru harta
 		Prep = 12, -- hotii se amesteca in multime, shopkeeper-ul e inchis in birou

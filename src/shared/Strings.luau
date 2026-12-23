@@ -6,8 +6,6 @@ local Types = require("./Types")
 type Entry = { ro: string, en: string }
 
 local entries: { [string]: Entry } = {
-	title = { ro = "MAGAZIN", en = "SHOPLIFT OR SHOP" },
-
 	phase_intermission = { ro = "Alegeți magazinul", en = "Pick a store" },
 	phase_prep = { ro = "Se deschide magazinul", en = "Store is opening" },
 	phase_round = { ro = "Magazin deschis", en = "Store open" },
@@ -34,6 +32,7 @@ local entries: { [string]: Entry } = {
 	role_escaped = { ro = "AI SCĂPAT!", en = "YOU ESCAPED!" },
 	role_escaped_hint = { ro = "Urmărește restul rundei pe camere.", en = "Watch the rest on the cameras." },
 
+	result_escaped = { ro = "SCĂPAT", en = "ESCAPED" },
 	list_title = { ro = "De furat", en = "To steal" },
 	list_done = { ro = "Ai tot! Ieși pe ușă.", en = "Got it all! Walk out the door." },
 	basket = { ro = "Coș: {count}/{max}", en = "Basket: {count}/{max}" },
@@ -109,7 +108,23 @@ local entries: { [string]: Entry } = {
 		ro = "Magazinul s-a închis cu hoții înăuntru.",
 		en = "The store closed with thieves inside.",
 	},
-	coins = { ro = "{count} lei", en = "{count} lei" },
+	coins = { ro = "{count} lei", en = "{count} coins" },
+	stat_coins = { ro = "Lei", en = "Coins" },
+	stat_wins = { ro = "Victorii", en = "Wins" },
+	bot_shopkeeper = { ro = "Nea Gicu (bot)", en = "Mr. Baker (bot)" },
+
+	-- firmele si afisele din magazin
+	sign_lobby = { ro = "MAGAZIN", en = "SUPERMARKET" },
+	sign_exit = { ro = "IEȘIRE", en = "EXIT" },
+	sign_entrance = { ro = "INTRARE", en = "ENTRANCE" },
+	sign_register = { ro = "CASA {index}", en = "CHECKOUT {index}" },
+	sign_offer_1 = { ro = "OFERTĂ", en = "SALE" },
+	sign_offer_2 = { ro = "1+1 GRATIS", en = "BUY 1 GET 1" },
+	sign_offer_3 = { ro = "-50%", en = "-50%" },
+	sign_poster_1 = { ro = "PROASPĂT", en = "FRESH" },
+	sign_poster_2 = { ro = "PREȚ MIC", en = "LOW PRICES" },
+	sign_poster_3 = { ro = "2+1 GRATIS", en = "3 FOR 2" },
+	sign_poster_4 = { ro = "ZÂMBIȚI, SUNTEȚI FILMAȚI", en = "SMILE, YOU'RE ON CAMERA" },
 	owned = { ro = "Poartă", en = "Wear" },
 	equipped = { ro = "Echipată", en = "Wearing" },
 	bot = { ro = "bot", en = "bot" },
@@ -143,6 +158,21 @@ function Strings.upper(text: string): string
 		result = string.gsub(result, small, big)
 	end
 	return result
+end
+
+-- Pentru teste: textul are diacritice sau e exact varianta romaneasca a unei chei?
+function Strings.looksRomanian(text: string): boolean
+	for small, big in DIACRITICS do
+		if string.find(text, small, 1, true) or string.find(text, big, 1, true) then
+			return true
+		end
+	end
+	for _, entry in entries do
+		if entry.ro == text and entry.en ~= text then
+			return true
+		end
+	end
+	return false
 end
 
 function Strings.has(key: string): boolean

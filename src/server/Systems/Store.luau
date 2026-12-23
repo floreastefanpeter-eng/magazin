@@ -5,11 +5,17 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local Products = require(ReplicatedStorage.Shared.Products)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local Types = require(ReplicatedStorage.Shared.Types)
 
 type Color = { number }
+
+local function text(key: string, args: Types.TextArgs?): string
+	return Strings.get(Config.Language, key, args)
+end
 
 local Store = {}
 
@@ -407,7 +413,7 @@ local function buildShell(parent: Instance, layout: Layout.Layout)
 	gate = shutter
 
 	-- firma si usile
-	local name = Strings.upper(spec.ro)
+	local name = Strings.upper(if Config.Language == "ro" then spec.ro else spec.en)
 	local board = block(
 		parent,
 		"StoreSign",
@@ -419,8 +425,8 @@ local function buildShell(parent: Instance, layout: Layout.Layout)
 	)
 	sign(board, Enum.NormalId.Front, name, accent, Color3.new(1, 1, 1))
 	local doors: { { at: Layout.Point, text: string, color: Color3 } } = {
-		{ at = layout.exit, text = "IEȘIRE", color = Color3.fromRGB(200, 60, 55) },
-		{ at = layout.entrance, text = "INTRARE", color = Color3.fromRGB(50, 150, 90) },
+		{ at = layout.exit, text = text("sign_exit"), color = Color3.fromRGB(200, 60, 55) },
+		{ at = layout.entrance, text = text("sign_entrance"), color = Color3.fromRGB(50, 150, 90) },
 	}
 	for _, door in doors do
 		local plate = block(
@@ -502,8 +508,20 @@ local function buildRegisters(parent: Instance, layout: Layout.Layout, accent: C
 			nil
 		)
 		decor(plate)
-		sign(plate, Enum.NormalId.Back, `CASA {register.id}`, accent, Color3.new(1, 1, 1))
-		sign(plate, Enum.NormalId.Front, `CASA {register.id}`, accent, Color3.new(1, 1, 1))
+		sign(
+			plate,
+			Enum.NormalId.Back,
+			text("sign_register", { index = register.id }),
+			accent,
+			Color3.new(1, 1, 1)
+		)
+		sign(
+			plate,
+			Enum.NormalId.Front,
+			text("sign_register", { index = register.id }),
+			accent,
+			Color3.new(1, 1, 1)
+		)
 
 		local anchor = part(
 			parent,
@@ -614,7 +632,7 @@ local function buildDecor(parent: Instance, layout: Layout.Layout, accent: Color
 		glass.Reflectance = 0.2
 		decor(glass)
 		if index % 2 == 1 then
-			local offers = { "OFERTĂ", "1+1 GRATIS", "-50%" }
+			local offers = { text("sign_offer_1"), text("sign_offer_2"), text("sign_offer_3") }
 			local poster = part(
 				parent,
 				"Poster",
@@ -696,7 +714,8 @@ local function buildDecor(parent: Instance, layout: Layout.Layout, accent: Color
 	end
 
 	-- afise pe peretii laterali
-	local texts = { "PROASPĂT", "PREȚ MIC", "2+1 GRATIS", "ZÂMBIȚI, SUNTEȚI FILMAȚI" }
+	local texts =
+		{ text("sign_poster_1"), text("sign_poster_2"), text("sign_poster_3"), text("sign_poster_4") }
 	local count = math.max(2, math.floor(depth / 24))
 	for index = 1, count do
 		local z = (index - 0.5) * depth / count
@@ -888,7 +907,7 @@ function Store.buildLobby(): Vector3
 		part(lobby, "Facade", Vector3.new(110, 22, 4), at(0, 11, -40), Color3.fromRGB(236, 238, 234), nil)
 	local board =
 		part(lobby, "Billboard", Vector3.new(60, 9, 0.6), at(0, 15, -37.7), Color3.fromRGB(196, 62, 48), nil)
-	sign(board, Enum.NormalId.Back, "MAGAZIN", Color3.fromRGB(196, 62, 48), Color3.new(1, 1, 1))
+	sign(board, Enum.NormalId.Back, text("sign_lobby"), Color3.fromRGB(196, 62, 48), Color3.new(1, 1, 1))
 	for index = -4, 4 do
 		local window = part(
 			lobby,

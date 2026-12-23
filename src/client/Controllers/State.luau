@@ -1,18 +1,16 @@
 --!strict
--- Ce stie clientul despre joc, plus limba jucatorului.
+-- Ce stie clientul despre joc, plus textele in limba din Config.
 
-local LocalizationService = game:GetService("LocalizationService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Products = require(ReplicatedStorage.Shared.Products)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
 
-local language = if string.sub(string.lower(LocalizationService.RobloxLocaleId), 1, 2) == "ro"
-	then "ro"
-	else "en"
+local language: string = Config.Language
 
 local State = {
 	language = language,

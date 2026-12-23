@@ -119,6 +119,17 @@ local function playThief(world, player)
 	return false
 end
 
+-- Jocul e in engleza: niciun text romanesc pe ecran, pe firme sau in clasament
+local function checkEnglish(root, where)
+	local Strings = require("../src/shared/Strings")
+	for _, item in root:GetDescendants() do
+		local shown = if item.ClassName == "IntValue" then item.Name else item._.props.Text
+		if type(shown) == "string" then
+			check(not Strings.looksRomanian(shown), `{where}: text in romana: "{shown}"`)
+		end
+	end
+end
+
 local scenarios = {}
 
 function scenarios.solo_hot()
@@ -134,6 +145,8 @@ function scenarios.solo_hot()
 	check(world.state.round.thievesTotal == 3, "completeaza cu 2 hoti-boti")
 	check(player.Character.Name == "Shopper", "numele jucatorului nu apare pe personaj")
 	check(untilPhase(world, "round", 60), "nu se deschide magazinul")
+	checkEnglish(world.workspace, "magazinul")
+	checkEnglish(player, "clasamentul")
 
 	-- botul paznic ar putea sa-l prinda din noroc; aici testam doar furtul
 	system(world, "Shopkeepers").armed = false
@@ -469,6 +482,7 @@ function scenarios.client()
 	get("Fx", "taser", nil, Vector3.new(0, 3, 0), Vector3.new(10, 3, 0), true)
 	get("Fx", "broom", nil, Vector3.new(0, 3, 0), Vector3.new(5, 3, 0), false)
 	get("Blackout", 3)
+	checkEnglish(player, "interfata")
 	world.run(10)
 	finish(world, "client")
 end

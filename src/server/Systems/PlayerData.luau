@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Outfits = require(ReplicatedStorage.Shared.Outfits)
+local Strings = require(ReplicatedStorage.Shared.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 type Profile = {
@@ -26,6 +27,8 @@ type Session = { profile: Profile, persistent: boolean }
 local PlayerData = {}
 
 local VERSION = 1
+local COINS = Strings.get(Config.Language, "stat_coins")
+local WINS = Strings.get(Config.Language, "stat_wins")
 local LOCK_ID = if game.JobId ~= "" then game.JobId else "studio"
 local sessions: { [Player]: Session } = {}
 local store: DataStore? = nil
@@ -143,7 +146,7 @@ local function publish(player: Player, session: Session)
 	Net.toPlayer(player, "Profile", view)
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
-		local coins, wins = stats:FindFirstChild("Lei"), stats:FindFirstChild("Victorii")
+		local coins, wins = stats:FindFirstChild(COINS), stats:FindFirstChild(WINS)
 		if coins and coins:IsA("IntValue") and wins and wins:IsA("IntValue") then
 			coins.Value, wins.Value = profile.coins, profile.wins
 		end
@@ -160,7 +163,7 @@ local function join(player: Player)
 
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
-	for _, name in { "Lei", "Victorii" } do
+	for _, name in { COINS, WINS } do
 		local value = Instance.new("IntValue")
 		value.Name = name
 		value.Parent = stats
