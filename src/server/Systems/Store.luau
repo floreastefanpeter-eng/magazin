@@ -76,7 +76,13 @@ local function block(
 	)
 end
 
-local function sign(target: BasePart, face: Enum.NormalId, text: string, background: Color3, foreground: Color3)
+local function sign(
+	target: BasePart,
+	face: Enum.NormalId,
+	text: string,
+	background: Color3,
+	foreground: Color3
+)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = face
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -134,7 +140,10 @@ local function buildSlot(parent: Instance, slot: Layout.Slot)
 		for index = 1, perLevel do
 			local offset = (index - (perLevel + 1) / 2) * (slot.width - 1) / perLevel
 			local item = Store.productPart(slot.productId, 1)
-			local position = face + along * offset + inward * 0.75 + Vector3.new(0, level + 0.12 + size.Y / 2, 0)
+			local position = face
+				+ along * offset
+				+ inward * 0.75
+				+ Vector3.new(0, level + 0.12 + size.Y / 2, 0)
 			item.Anchored = true
 			item.CFrame = rotation + position
 			item.Parent = parent
@@ -179,7 +188,15 @@ local function buildShelves(parent: Instance, layout: Layout.Layout, accent: Col
 	local metal = Color3.fromRGB(225, 228, 232)
 	for _, r in layout.shelves do
 		local middle = (r.x0 + r.x1) / 2
-		block(parent, "ShelfBack", { x0 = middle - 0.2, x1 = middle + 0.2, z0 = r.z0, z1 = r.z1 }, 0, SHELF_HEIGHT, metal, Enum.Material.Metal)
+		block(
+			parent,
+			"ShelfBack",
+			{ x0 = middle - 0.2, x1 = middle + 0.2, z0 = r.z0, z1 = r.z1 },
+			0,
+			SHELF_HEIGHT,
+			metal,
+			Enum.Material.Metal
+		)
 		block(parent, "ShelfTop", r, SHELF_HEIGHT - 0.25, SHELF_HEIGHT, accent, nil)
 		block(parent, "ShelfBase", r, 0, LEVELS[1], Color3.fromRGB(70, 74, 82), Enum.Material.Metal)
 		for index, level in LEVELS do
@@ -188,8 +205,24 @@ local function buildShelves(parent: Instance, layout: Layout.Layout, accent: Col
 			end
 		end
 		-- capetele randului
-		block(parent, "ShelfEnd", { x0 = r.x0, x1 = r.x1, z0 = r.z0 - 0.15, z1 = r.z0 }, 0, SHELF_HEIGHT, accent, nil)
-		block(parent, "ShelfEnd", { x0 = r.x0, x1 = r.x1, z0 = r.z1, z1 = r.z1 + 0.15 }, 0, SHELF_HEIGHT, accent, nil)
+		block(
+			parent,
+			"ShelfEnd",
+			{ x0 = r.x0, x1 = r.x1, z0 = r.z0 - 0.15, z1 = r.z0 },
+			0,
+			SHELF_HEIGHT,
+			accent,
+			nil
+		)
+		block(
+			parent,
+			"ShelfEnd",
+			{ x0 = r.x0, x1 = r.x1, z0 = r.z1, z1 = r.z1 + 0.15 },
+			0,
+			SHELF_HEIGHT,
+			accent,
+			nil
+		)
 		-- corpul: opreste trecerea si vederea printre produse
 		local core = block(parent, "ShelfBody", r, 0, SHELF_HEIGHT, metal, nil)
 		core.Transparency = 1
@@ -197,17 +230,41 @@ local function buildShelves(parent: Instance, layout: Layout.Layout, accent: Col
 	end
 	for _, r in layout.fridges do
 		local white = Color3.fromRGB(238, 242, 246)
-		block(parent, "FridgeBack", { x0 = r.x0, x1 = r.x1, z0 = r.z1 - 0.4, z1 = r.z1 }, 0, 7.5, Color3.fromRGB(205, 225, 240), nil)
+		block(
+			parent,
+			"FridgeBack",
+			{ x0 = r.x0, x1 = r.x1, z0 = r.z1 - 0.4, z1 = r.z1 },
+			0,
+			7.5,
+			Color3.fromRGB(205, 225, 240),
+			nil
+		)
 		block(parent, "FridgeTop", r, 6.6, 7.5, white, nil)
 		block(parent, "FridgeBase", r, 0, LEVELS[1], white, nil)
 		for index, level in LEVELS do
 			if index > 1 then
-				block(parent, "FridgeShelf", { x0 = r.x0, x1 = r.x1, z0 = r.z0 + 0.3, z1 = r.z1 }, level - 0.05, level + 0.1, white, nil)
+				block(
+					parent,
+					"FridgeShelf",
+					{ x0 = r.x0, x1 = r.x1, z0 = r.z0 + 0.3, z1 = r.z1 },
+					level - 0.05,
+					level + 0.1,
+					white,
+					nil
+				)
 			end
 		end
 		block(parent, "FridgeSide", { x0 = r.x0, x1 = r.x0 + 0.2, z0 = r.z0, z1 = r.z1 }, 0, 7.5, white, nil)
 		block(parent, "FridgeSide", { x0 = r.x1 - 0.2, x1 = r.x1, z0 = r.z0, z1 = r.z1 }, 0, 7.5, white, nil)
-		local glass = block(parent, "FridgeGlass", { x0 = r.x0, x1 = r.x1, z0 = r.z0, z1 = r.z0 + 0.12 }, LEVELS[1], 6.6, Color3.fromRGB(190, 225, 245), Enum.Material.Glass)
+		local glass = block(
+			parent,
+			"FridgeGlass",
+			{ x0 = r.x0, x1 = r.x1, z0 = r.z0, z1 = r.z0 + 0.12 },
+			LEVELS[1],
+			6.6,
+			Color3.fromRGB(190, 225, 245),
+			Enum.Material.Glass
+		)
 		glass.Transparency = 0.75
 		glass.CastShadow = false
 	end
@@ -218,60 +275,211 @@ local function buildShell(parent: Instance, layout: Layout.Layout)
 	local floorColor, wallColor, accent = rgb(spec.floor), rgb(spec.wall), rgb(spec.accent)
 	local office = layout.office
 
-	block(parent, "Floor", { x0 = -1, z0 = -1, x1 = layout.width + 1, z1 = office.z1 + 1 }, -1, 0, floorColor, Enum.Material.Marble)
-	block(parent, "Sidewalk", { x0 = -30, z0 = -16, x1 = layout.width + 30, z1 = -1 }, -1, -0.02, Color3.fromRGB(150, 150, 150), Enum.Material.Concrete)
-	block(parent, "Street", { x0 = -30, z0 = -50, x1 = layout.width + 30, z1 = -16 }, -1, -0.3, Color3.fromRGB(62, 64, 68), Enum.Material.Asphalt)
+	block(
+		parent,
+		"Floor",
+		{ x0 = -1, z0 = -1, x1 = layout.width + 1, z1 = office.z1 + 1 },
+		-1,
+		0,
+		floorColor,
+		Enum.Material.Marble
+	)
+	block(
+		parent,
+		"Sidewalk",
+		{ x0 = -30, z0 = -16, x1 = layout.width + 30, z1 = -1 },
+		-1,
+		-0.02,
+		Color3.fromRGB(150, 150, 150),
+		Enum.Material.Concrete
+	)
+	block(
+		parent,
+		"Street",
+		{ x0 = -30, z0 = -50, x1 = layout.width + 30, z1 = -16 },
+		-1,
+		-0.3,
+		Color3.fromRGB(62, 64, 68),
+		Enum.Material.Asphalt
+	)
 
 	for index, r in layout.walls do
 		block(parent, "Wall", r, 0, WALL_HEIGHT, wallColor, nil)
 		if index > 3 then
 			-- dunga colorata pe peretii din lateral si din spate
 			local inset = 0.06
-			local stripe = block(parent, "Stripe", { x0 = r.x0 - inset, z0 = r.z0 - inset, x1 = r.x1 + inset, z1 = r.z1 + inset }, 9.5, 10.6, accent, nil)
+			local stripe = block(
+				parent,
+				"Stripe",
+				{ x0 = r.x0 - inset, z0 = r.z0 - inset, x1 = r.x1 + inset, z1 = r.z1 + inset },
+				9.5,
+				10.6,
+				accent,
+				nil
+			)
 			decor(stripe)
 		end
 	end
 	-- deasupra usilor
 	for _, door in { layout.exit, layout.entrance } do
-		block(parent, "Wall", { x0 = door.x - Layout.DOOR_HALF, z0 = -1, x1 = door.x + Layout.DOOR_HALF, z1 = 0 }, 9, WALL_HEIGHT, wallColor, nil)
+		block(
+			parent,
+			"Wall",
+			{ x0 = door.x - Layout.DOOR_HALF, z0 = -1, x1 = door.x + Layout.DOOR_HALF, z1 = 0 },
+			9,
+			WALL_HEIGHT,
+			wallColor,
+			nil
+		)
 	end
 	local middle = layout.width / 2
-	block(parent, "Wall", { x0 = middle - Layout.OFFICE_DOOR_HALF, z0 = layout.depth, x1 = middle + Layout.OFFICE_DOOR_HALF, z1 = layout.depth + 1 }, 9, WALL_HEIGHT, wallColor, nil)
+	block(
+		parent,
+		"Wall",
+		{
+			x0 = middle - Layout.OFFICE_DOOR_HALF,
+			z0 = layout.depth,
+			x1 = middle + Layout.OFFICE_DOOR_HALF,
+			z1 = layout.depth + 1,
+		},
+		9,
+		WALL_HEIGHT,
+		wallColor,
+		nil
+	)
 
-	block(parent, "Ceiling", { x0 = -1, z0 = -1, x1 = layout.width + 1, z1 = office.z1 + 1 }, WALL_HEIGHT, WALL_HEIGHT + 1, Color3.fromRGB(245, 245, 245), nil)
+	block(
+		parent,
+		"Ceiling",
+		{ x0 = -1, z0 = -1, x1 = layout.width + 1, z1 = office.z1 + 1 },
+		WALL_HEIGHT,
+		WALL_HEIGHT + 1,
+		Color3.fromRGB(245, 245, 245),
+		nil
+	)
 
 	-- biroul
 	local dark = Color3.fromRGB(96, 104, 118)
-	block(parent, "OfficeWall", { x0 = office.x0 - 1, z0 = office.z0, x1 = office.x0, z1 = office.z1 + 1 }, 0, WALL_HEIGHT, dark, nil)
-	block(parent, "OfficeWall", { x0 = office.x1, z0 = office.z0, x1 = office.x1 + 1, z1 = office.z1 + 1 }, 0, WALL_HEIGHT, dark, nil)
-	block(parent, "OfficeWall", { x0 = office.x0, z0 = office.z1, x1 = office.x1, z1 = office.z1 + 1 }, 0, WALL_HEIGHT, dark, nil)
-	block(parent, "Desk", { x0 = middle - 6, z0 = office.z1 - 3, x1 = middle + 6, z1 = office.z1 - 0.2 }, 0, 3, Color3.fromRGB(120, 82, 52), Enum.Material.Wood)
+	block(
+		parent,
+		"OfficeWall",
+		{ x0 = office.x0 - 1, z0 = office.z0, x1 = office.x0, z1 = office.z1 + 1 },
+		0,
+		WALL_HEIGHT,
+		dark,
+		nil
+	)
+	block(
+		parent,
+		"OfficeWall",
+		{ x0 = office.x1, z0 = office.z0, x1 = office.x1 + 1, z1 = office.z1 + 1 },
+		0,
+		WALL_HEIGHT,
+		dark,
+		nil
+	)
+	block(
+		parent,
+		"OfficeWall",
+		{ x0 = office.x0, z0 = office.z1, x1 = office.x1, z1 = office.z1 + 1 },
+		0,
+		WALL_HEIGHT,
+		dark,
+		nil
+	)
+	block(
+		parent,
+		"Desk",
+		{ x0 = middle - 6, z0 = office.z1 - 3, x1 = middle + 6, z1 = office.z1 - 0.2 },
+		0,
+		3,
+		Color3.fromRGB(120, 82, 52),
+		Enum.Material.Wood
+	)
 	for index = -1, 1 do
-		local screen = block(parent, "Monitor", { x0 = middle + index * 4 - 1.6, z0 = office.z1 - 1.4, x1 = middle + index * 4 + 1.6, z1 = office.z1 - 1.1 }, 3.6, 5.6, Color3.fromRGB(90, 170, 200), Enum.Material.Neon)
+		local screen = block(
+			parent,
+			"Monitor",
+			{
+				x0 = middle + index * 4 - 1.6,
+				z0 = office.z1 - 1.4,
+				x1 = middle + index * 4 + 1.6,
+				z1 = office.z1 - 1.1,
+			},
+			3.6,
+			5.6,
+			Color3.fromRGB(90, 170, 200),
+			Enum.Material.Neon
+		)
 		screen.CastShadow = false
 	end
 
-	local shutter = block(parent, "OfficeGate", { x0 = middle - Layout.OFFICE_DOOR_HALF, z0 = layout.depth + 0.3, x1 = middle + Layout.OFFICE_DOOR_HALF, z1 = layout.depth + 0.7 }, 0, 9, Color3.fromRGB(150, 155, 165), Enum.Material.DiamondPlate)
+	local shutter = block(
+		parent,
+		"OfficeGate",
+		{
+			x0 = middle - Layout.OFFICE_DOOR_HALF,
+			z0 = layout.depth + 0.3,
+			x1 = middle + Layout.OFFICE_DOOR_HALF,
+			z1 = layout.depth + 0.7,
+		},
+		0,
+		9,
+		Color3.fromRGB(150, 155, 165),
+		Enum.Material.DiamondPlate
+	)
 	gate = shutter
 
 	-- firma si usile
 	local name = Strings.upper(spec.ro)
-	local board = block(parent, "StoreSign", { x0 = middle - 14, z0 = -1.6, x1 = middle + 14, z1 = -1 }, 9.6, 13.4, accent, nil)
+	local board = block(
+		parent,
+		"StoreSign",
+		{ x0 = middle - 14, z0 = -1.6, x1 = middle + 14, z1 = -1 },
+		9.6,
+		13.4,
+		accent,
+		nil
+	)
 	sign(board, Enum.NormalId.Front, name, accent, Color3.new(1, 1, 1))
 	local doors: { { at: Layout.Point, text: string, color: Color3 } } = {
 		{ at = layout.exit, text = "IEȘIRE", color = Color3.fromRGB(200, 60, 55) },
 		{ at = layout.entrance, text = "INTRARE", color = Color3.fromRGB(50, 150, 90) },
 	}
 	for _, door in doors do
-		local plate = block(parent, "DoorSign", { x0 = door.at.x - 3, z0 = 0, x1 = door.at.x + 3, z1 = 0.2 }, 9.3, 11, door.color, nil)
+		local plate = block(
+			parent,
+			"DoorSign",
+			{ x0 = door.at.x - 3, z0 = 0, x1 = door.at.x + 3, z1 = 0.2 },
+			9.3,
+			11,
+			door.color,
+			nil
+		)
 		sign(plate, Enum.NormalId.Back, door.text, door.color, Color3.new(1, 1, 1))
 	end
 	-- portile antifurt
 	for _, side in { -1, 1 } do
 		local x = layout.exit.x + side * 3.6
-		local post = block(parent, "SecurityGate", { x0 = x - 0.15, z0 = 1.4, x1 = x + 0.15, z1 = 3.6 }, 0, 5.4, Color3.fromRGB(210, 215, 220), nil)
+		local post = block(
+			parent,
+			"SecurityGate",
+			{ x0 = x - 0.15, z0 = 1.4, x1 = x + 0.15, z1 = 3.6 },
+			0,
+			5.4,
+			Color3.fromRGB(210, 215, 220),
+			nil
+		)
 		decor(post)
-		local strip = block(parent, "SecurityStrip", { x0 = x - 0.2, z0 = 2.2, x1 = x + 0.2, z1 = 2.8 }, 1, 5, accent, Enum.Material.Neon)
+		local strip = block(
+			parent,
+			"SecurityStrip",
+			{ x0 = x - 0.2, z0 = 2.2, x1 = x + 0.2, z1 = 2.8 },
+			1,
+			5,
+			accent,
+			Enum.Material.Neon
+		)
 		decor(strip)
 	end
 end
@@ -280,16 +488,55 @@ local function buildRegisters(parent: Instance, layout: Layout.Layout, accent: C
 	for _, register in layout.registers do
 		local r = register.counter
 		block(parent, "Counter", r, 0, 3.1, Color3.fromRGB(222, 224, 228), nil)
-		block(parent, "Belt", { x0 = r.x0 + 0.4, x1 = r.x1 - 0.4, z0 = r.z0 + 3, z1 = r.z1 - 0.3 }, 3.1, 3.2, Color3.fromRGB(40, 42, 46), nil)
-		block(parent, "Register", { x0 = r.x0 + 0.6, x1 = r.x1 - 0.6, z0 = r.z0 + 0.8, z1 = r.z0 + 2 }, 3.1, 5, Color3.fromRGB(55, 58, 66), nil)
-		local screen = block(parent, "RegisterScreen", { x0 = r.x1 - 0.62, x1 = r.x1 - 0.55, z0 = r.z0 + 0.95, z1 = r.z0 + 1.85 }, 3.7, 4.8, Color3.fromRGB(110, 220, 160), Enum.Material.Neon)
+		block(
+			parent,
+			"Belt",
+			{ x0 = r.x0 + 0.4, x1 = r.x1 - 0.4, z0 = r.z0 + 3, z1 = r.z1 - 0.3 },
+			3.1,
+			3.2,
+			Color3.fromRGB(40, 42, 46),
+			nil
+		)
+		block(
+			parent,
+			"Register",
+			{ x0 = r.x0 + 0.6, x1 = r.x1 - 0.6, z0 = r.z0 + 0.8, z1 = r.z0 + 2 },
+			3.1,
+			5,
+			Color3.fromRGB(55, 58, 66),
+			nil
+		)
+		local screen = block(
+			parent,
+			"RegisterScreen",
+			{ x0 = r.x1 - 0.62, x1 = r.x1 - 0.55, z0 = r.z0 + 0.95, z1 = r.z0 + 1.85 },
+			3.7,
+			4.8,
+			Color3.fromRGB(110, 220, 160),
+			Enum.Material.Neon
+		)
 		decor(screen)
-		local plate = block(parent, "RegisterSign", { x0 = r.x0, x1 = r.x1, z0 = r.z0 + 3.9, z1 = r.z0 + 4.1 }, 8, 9.8, accent, nil)
+		local plate = block(
+			parent,
+			"RegisterSign",
+			{ x0 = r.x0, x1 = r.x1, z0 = r.z0 + 3.9, z1 = r.z0 + 4.1 },
+			8,
+			9.8,
+			accent,
+			nil
+		)
 		decor(plate)
 		sign(plate, Enum.NormalId.Back, `CASA {register.id}`, accent, Color3.new(1, 1, 1))
 		sign(plate, Enum.NormalId.Front, `CASA {register.id}`, accent, Color3.new(1, 1, 1))
 
-		local anchor = part(parent, "PayAnchor", Vector3.one * 0.4, Vector3.new(r.x1, 3.6, register.pay.z), Color3.new(), nil)
+		local anchor = part(
+			parent,
+			"PayAnchor",
+			Vector3.one * 0.4,
+			Vector3.new(r.x1, 3.6, register.pay.z),
+			Color3.new(),
+			nil
+		)
 		decor(anchor)
 		anchor.Transparency = 1
 		local prompt = Instance.new("ProximityPrompt")
@@ -306,7 +553,14 @@ local function buildCeilingDetails(parent: Instance, layout: Layout.Layout, acce
 	local columns = math.max(2, math.floor(layout.width / 17))
 	local rows = math.max(2, math.floor(layout.depth / 17))
 	local function light(x: number, z: number)
-		local panel = part(parent, "CeilingLight", Vector3.new(5, 0.2, 2), Vector3.new(x, WALL_HEIGHT - 0.1, z), Color3.fromRGB(255, 252, 240), Enum.Material.Neon)
+		local panel = part(
+			parent,
+			"CeilingLight",
+			Vector3.new(5, 0.2, 2),
+			Vector3.new(x, WALL_HEIGHT - 0.1, z),
+			Color3.fromRGB(255, 252, 240),
+			Enum.Material.Neon
+		)
 		decor(panel)
 		local lamp = Instance.new("SurfaceLight")
 		lamp.Face = Enum.NormalId.Bottom
@@ -327,7 +581,8 @@ local function buildCeilingDetails(parent: Instance, layout: Layout.Layout, acce
 	-- numarul culoarului, agatat la capat
 	for index, x in layout.aisles do
 		for _, z0 in layout.blockStarts do
-			local plate = part(parent, "AisleSign", Vector3.new(3, 1.8, 0.2), Vector3.new(x, 9.6, z0 + 1), accent, nil)
+			local plate =
+				part(parent, "AisleSign", Vector3.new(3, 1.8, 0.2), Vector3.new(x, 9.6, z0 + 1), accent, nil)
 			decor(plate)
 			sign(plate, Enum.NormalId.Front, tostring(index), accent, Color3.new(1, 1, 1))
 			sign(plate, Enum.NormalId.Back, tostring(index), accent, Color3.new(1, 1, 1))
@@ -343,7 +598,8 @@ local function buildCeilingDetails(parent: Instance, layout: Layout.Layout, acce
 		{ at = Vector3.new(w - 1.5, 12.5, d - 4), look = Vector3.new(w * 0.4, 0, d * 0.75) },
 	}
 	for index, camera in cameras do
-		local box = part(parent, "Cctv", Vector3.new(0.7, 0.7, 1.3), camera.at, Color3.fromRGB(35, 37, 42), nil)
+		local box =
+			part(parent, "Cctv", Vector3.new(0.7, 0.7, 1.3), camera.at, Color3.fromRGB(35, 37, 42), nil)
 		box.CFrame = CFrame.lookAt(camera.at, camera.look)
 		decor(box)
 		box:SetAttribute("Index", index)
@@ -362,23 +618,57 @@ local function buildDecor(parent: Instance, layout: Layout.Layout, accent: Color
 	local paneWidth = (right - left) / panes
 	for index = 1, panes do
 		local x = left + (index - 0.5) * paneWidth
-		local frame = part(parent, "WindowFrame", Vector3.new(paneWidth - 0.6, 6.4, 0.2), Vector3.new(x, 5.2, -1.1), Color3.fromRGB(70, 74, 82), nil)
+		local frame = part(
+			parent,
+			"WindowFrame",
+			Vector3.new(paneWidth - 0.6, 6.4, 0.2),
+			Vector3.new(x, 5.2, -1.1),
+			Color3.fromRGB(70, 74, 82),
+			nil
+		)
 		decor(frame)
-		local glass = part(parent, "Window", Vector3.new(paneWidth - 1.2, 5.8, 0.2), Vector3.new(x, 5.2, -1.2), Color3.fromRGB(165, 210, 230), Enum.Material.Glass)
+		local glass = part(
+			parent,
+			"Window",
+			Vector3.new(paneWidth - 1.2, 5.8, 0.2),
+			Vector3.new(x, 5.2, -1.2),
+			Color3.fromRGB(165, 210, 230),
+			Enum.Material.Glass
+		)
 		glass.Reflectance = 0.2
 		decor(glass)
 		if index % 2 == 1 then
 			local offers = { "OFERTĂ", "1+1 GRATIS", "-50%" }
-			local poster = part(parent, "Poster", Vector3.new(math.min(paneWidth - 2, 5), 2, 0.1), Vector3.new(x, 5.4, -1.35), Color3.fromRGB(255, 212, 0), nil)
+			local poster = part(
+				parent,
+				"Poster",
+				Vector3.new(math.min(paneWidth - 2, 5), 2, 0.1),
+				Vector3.new(x, 5.4, -1.35),
+				Color3.fromRGB(255, 212, 0),
+				nil
+			)
 			decor(poster)
-			sign(poster, Enum.NormalId.Front, offers[(index // 2) % #offers + 1], Color3.fromRGB(255, 212, 0), Color3.fromRGB(200, 30, 35))
+			sign(
+				poster,
+				Enum.NormalId.Front,
+				offers[(index // 2) % #offers + 1],
+				Color3.fromRGB(255, 212, 0),
+				Color3.fromRGB(200, 30, 35)
+			)
 		end
 	end
 	-- copertina in dungi
 	local stripes = math.floor((width + 2) / 3)
 	for index = 1, stripes do
 		local x = -1 + (index - 0.5) * (width + 2) / stripes
-		local strip = part(parent, "Awning", Vector3.new((width + 2) / stripes, 0.25, 3.4), Vector3.zero, if index % 2 == 0 then white else accent, nil)
+		local strip = part(
+			parent,
+			"Awning",
+			Vector3.new((width + 2) / stripes, 0.25, 3.4),
+			Vector3.zero,
+			if index % 2 == 0 then white else accent,
+			nil
+		)
 		strip.CFrame = CFrame.new(x, 9, -2.6) * CFrame.Angles(math.rad(-16), 0, 0)
 		decor(strip)
 	end
@@ -387,14 +677,39 @@ local function buildDecor(parent: Instance, layout: Layout.Layout, accent: Color
 	for index = 0, 1 do
 		local x = right - 1.5 - index * 2.4
 		for level = 0, 4 do
-			block(parent, "BasketStack", { x0 = x - 0.95, z0 = 0.2, x1 = x + 0.95, z1 = 1.6 }, level * 0.42, level * 0.42 + 0.34, Color3.fromRGB(205, 50, 50), nil)
+			block(
+				parent,
+				"BasketStack",
+				{ x0 = x - 0.95, z0 = 0.2, x1 = x + 0.95, z1 = 1.6 },
+				level * 0.42,
+				level * 0.42 + 0.34,
+				Color3.fromRGB(205, 50, 50),
+				nil
+			)
 		end
 	end
-	for _, spot in { Vector3.new(left + 0.4, 0, 1.1), Vector3.new(width - 1.3, 0, 1.3), Vector3.new(1.3, 0, depth - 1.4) } do
-		local pot = part(parent, "Pot", Vector3.new(1.4, 1.3, 1.4), spot + Vector3.new(0, 0.65, 0), Color3.fromRGB(150, 92, 62), nil)
+	for _, spot in
+		{ Vector3.new(left + 0.4, 0, 1.1), Vector3.new(width - 1.3, 0, 1.3), Vector3.new(1.3, 0, depth - 1.4) }
+	do
+		local pot = part(
+			parent,
+			"Pot",
+			Vector3.new(1.4, 1.3, 1.4),
+			spot + Vector3.new(0, 0.65, 0),
+			Color3.fromRGB(150, 92, 62),
+			nil
+		)
 		local leaf = Color3.fromRGB(66, 130, 70)
 		for index = 0, 3 do
-			local bush = part(parent, "Leaf", Vector3.one * (1.9 - index * 0.3), pot.Position + Vector3.new(math.cos(index * 2) * 0.35, 1.2 + index * 0.6, math.sin(index * 2) * 0.35), leaf, Enum.Material.Grass)
+			local bush = part(
+				parent,
+				"Leaf",
+				Vector3.one * (1.9 - index * 0.3),
+				pot.Position
+					+ Vector3.new(math.cos(index * 2) * 0.35, 1.2 + index * 0.6, math.sin(index * 2) * 0.35),
+				leaf,
+				Enum.Material.Grass
+			)
 			bush.Shape = Enum.PartType.Ball
 			decor(bush)
 		end
@@ -408,7 +723,14 @@ local function buildDecor(parent: Instance, layout: Layout.Layout, accent: Color
 		for side = 0, 1 do
 			local yellow = (index + side) % 2 == 0
 			local background = if yellow then Color3.fromRGB(255, 212, 0) else Color3.fromRGB(252, 250, 243)
-			local poster = part(parent, "Poster", Vector3.new(0.1, 2.6, 7), Vector3.new(if side == 0 then 0.1 else width - 0.1, 6.6, z), background, nil)
+			local poster = part(
+				parent,
+				"Poster",
+				Vector3.new(0.1, 2.6, 7),
+				Vector3.new(if side == 0 then 0.1 else width - 0.1, 6.6, z),
+				background,
+				nil
+			)
 			decor(poster)
 			sign(
 				poster,
@@ -518,32 +840,96 @@ function Store.buildLobby(): Vector3
 	local function at(x: number, y: number, z: number): Vector3
 		return center + Vector3.new(x, y, z)
 	end
-	part(lobby, "Asphalt", Vector3.new(140, 1, 100), at(0, -0.5, 0), Color3.fromRGB(66, 68, 73), Enum.Material.Asphalt)
-	part(lobby, "Grass", Vector3.new(260, 1, 220), at(0, -0.8, 0), Color3.fromRGB(92, 140, 74), Enum.Material.Grass)
+	part(
+		lobby,
+		"Asphalt",
+		Vector3.new(140, 1, 100),
+		at(0, -0.5, 0),
+		Color3.fromRGB(66, 68, 73),
+		Enum.Material.Asphalt
+	)
+	part(
+		lobby,
+		"Grass",
+		Vector3.new(260, 1, 220),
+		at(0, -0.8, 0),
+		Color3.fromRGB(92, 140, 74),
+		Enum.Material.Grass
+	)
 	for index = -5, 5 do
-		local line = part(lobby, "Line", Vector3.new(0.4, 0.05, 16), at(index * 10, 0.02, 30), Color3.new(1, 1, 1), nil)
+		local line = part(
+			lobby,
+			"Line",
+			Vector3.new(0.4, 0.05, 16),
+			at(index * 10, 0.02, 30),
+			Color3.new(1, 1, 1),
+			nil
+		)
 		decor(line)
 	end
-	local carColors = { Color3.fromRGB(190, 45, 45), Color3.fromRGB(45, 95, 170), Color3.fromRGB(235, 235, 235), Color3.fromRGB(60, 65, 70), Color3.fromRGB(230, 180, 50) }
+	local carColors = {
+		Color3.fromRGB(190, 45, 45),
+		Color3.fromRGB(45, 95, 170),
+		Color3.fromRGB(235, 235, 235),
+		Color3.fromRGB(60, 65, 70),
+		Color3.fromRGB(230, 180, 50),
+	}
 	for index, color in carColors do
 		local x = -45 + (index - 1) * 20
 		part(lobby, "CarBody", Vector3.new(6, 2, 12), at(x + 5, 1.8, 30), color, nil)
-		part(lobby, "CarCabin", Vector3.new(5.2, 1.8, 6), at(x + 5, 3.6, 30.5), Color3.fromRGB(40, 48, 58), Enum.Material.Glass)
-		for _, wheel in { Vector3.new(-2.8, 0.9, -3.8), Vector3.new(2.8, 0.9, -3.8), Vector3.new(-2.8, 0.9, 3.8), Vector3.new(2.8, 0.9, 3.8) } do
-			local tyre = part(lobby, "Wheel", Vector3.new(0.9, 1.8, 1.8), at(x + 5, 0, 30) + wheel, Color3.fromRGB(28, 28, 30), nil)
+		part(
+			lobby,
+			"CarCabin",
+			Vector3.new(5.2, 1.8, 6),
+			at(x + 5, 3.6, 30.5),
+			Color3.fromRGB(40, 48, 58),
+			Enum.Material.Glass
+		)
+		for _, wheel in
+			{
+				Vector3.new(-2.8, 0.9, -3.8),
+				Vector3.new(2.8, 0.9, -3.8),
+				Vector3.new(-2.8, 0.9, 3.8),
+				Vector3.new(2.8, 0.9, 3.8),
+			}
+		do
+			local tyre = part(
+				lobby,
+				"Wheel",
+				Vector3.new(0.9, 1.8, 1.8),
+				at(x + 5, 0, 30) + wheel,
+				Color3.fromRGB(28, 28, 30),
+				nil
+			)
 			tyre.Shape = Enum.PartType.Cylinder
 		end
 	end
-	local front = part(lobby, "Facade", Vector3.new(110, 22, 4), at(0, 11, -40), Color3.fromRGB(236, 238, 234), nil)
-	local board = part(lobby, "Billboard", Vector3.new(60, 9, 0.6), at(0, 15, -37.7), Color3.fromRGB(196, 62, 48), nil)
+	local front =
+		part(lobby, "Facade", Vector3.new(110, 22, 4), at(0, 11, -40), Color3.fromRGB(236, 238, 234), nil)
+	local board =
+		part(lobby, "Billboard", Vector3.new(60, 9, 0.6), at(0, 15, -37.7), Color3.fromRGB(196, 62, 48), nil)
 	sign(board, Enum.NormalId.Back, "MAGAZIN", Color3.fromRGB(196, 62, 48), Color3.new(1, 1, 1))
 	for index = -4, 4 do
-		local window = part(lobby, "Window", Vector3.new(9, 7, 0.4), at(index * 11, 4.5, -37.8), Color3.fromRGB(150, 200, 225), Enum.Material.Glass)
+		local window = part(
+			lobby,
+			"Window",
+			Vector3.new(9, 7, 0.4),
+			at(index * 11, 4.5, -37.8),
+			Color3.fromRGB(150, 200, 225),
+			Enum.Material.Glass
+		)
 		window.Reflectance = 0.15
 	end
 	-- zid invizibil, sa nu cada nimeni de pe harta
 	for _, side in { { 71, 0, 1, 100 }, { -71, 0, 1, 100 }, { 0, 51, 140, 1 } } do
-		local wall = part(lobby, "Border", Vector3.new(side[3], 60, side[4]), at(side[1], 30, side[2]), Color3.new(), nil)
+		local wall = part(
+			lobby,
+			"Border",
+			Vector3.new(side[3], 60, side[4]),
+			at(side[1], 30, side[2]),
+			Color3.new(),
+			nil
+		)
 		wall.Transparency = 1
 	end
 	front.CastShadow = false

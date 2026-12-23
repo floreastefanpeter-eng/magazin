@@ -62,7 +62,9 @@ end
 
 local function allowed(): boolean
 	local round, role = State.round, State.role.role
-	return round ~= nil and round.phase == "round" and (role == "shopkeeper" or role == "escaped" or role == "lobby")
+	return round ~= nil
+		and round.phase == "round"
+		and (role == "shopkeeper" or role == "escaped" or role == "lobby")
 end
 
 function Cctv.isActive(): boolean

@@ -331,7 +331,10 @@ local function finish(winner: Types.Side, reason: string)
 			PlayerData.reward(entry.player, reward, won)
 		end
 		if not entry.player or entry.player.Parent then
-			table.insert(rows, { name = entry.name, role = entry.role, reward = reward, bot = entry.player == nil })
+			table.insert(
+				rows,
+				{ name = entry.name, role = entry.role, reward = reward, bot = entry.player == nil }
+			)
 		end
 	end
 	local results: Types.Results = { winner = winner, reason = reason, rows = rows }

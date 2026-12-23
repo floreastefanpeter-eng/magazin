@@ -48,7 +48,8 @@ for _, spec in Maps.list do
 		end
 	end)
 	test(`{spec.id}: orice raft, casa si usa sunt la indemana pe jos`, function()
-		local places = { layout.exit, layout.outsideExit, layout.entrance, layout.outsideEntrance, layout.officeDoor }
+		local places =
+			{ layout.exit, layout.outsideExit, layout.entrance, layout.outsideEntrance, layout.officeDoor }
 		for _, slot in layout.slots do
 			table.insert(places, slot.stand)
 		end
@@ -62,7 +63,10 @@ for _, spec in Maps.list do
 			local at = from
 			local path = Layout.route(layout, from, to, rng)
 			for _, point in path do
-				assert(Layout.isClear(layout, at, point, 1), `drum prin raft: {at.x},{at.z} -> {point.x},{point.z}`)
+				assert(
+					Layout.isClear(layout, at, point, 1),
+					`drum prin raft: {at.x},{at.z} -> {point.x},{point.z}`
+				)
 				at = point
 			end
 			equal(path[#path], to, "ultimul punct")
@@ -187,12 +191,28 @@ end)
 test("texte: inlocuire si chei", function()
 	equal(Strings.get("ro", "coins", { count = 5 }), "5 lei")
 	assert(string.find(Strings.get("ro", "toast_caught", { name = "100%d" }), "100%%d"), "procent in nume")
-	for _, key in {
-		"phase_intermission", "phase_prep", "phase_round", "phase_results",
-		"role_shopkeeper", "role_thief", "role_decoy", "role_escaped",
-		"role_shopkeeper_hint", "role_thief_hint", "role_decoy_hint", "role_escaped_hint",
-		"win_shopkeeper", "win_thieves", "reason_fired", "reason_escaped", "reason_caught", "reason_time",
-	} do
+	for _, key in
+		{
+			"phase_intermission",
+			"phase_prep",
+			"phase_round",
+			"phase_results",
+			"role_shopkeeper",
+			"role_thief",
+			"role_decoy",
+			"role_escaped",
+			"role_shopkeeper_hint",
+			"role_thief_hint",
+			"role_decoy_hint",
+			"role_escaped_hint",
+			"win_shopkeeper",
+			"win_thieves",
+			"reason_fired",
+			"reason_escaped",
+			"reason_caught",
+			"reason_time",
+		}
+	do
 		assert(Strings.has(key), "lipseste textul " .. key)
 	end
 end)

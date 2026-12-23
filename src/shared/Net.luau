@@ -12,8 +12,21 @@ export type ToClient = "Round" | "Role" | "Toast" | "Results" | "Profile" | "Tas
 export type ToServer = "Ready" | "Vote" | "Stash" | "Sprint" | "Swing" | "Uniform" | "Cheat"
 
 local NAMES = {
-	"Round", "Role", "Toast", "Results", "Profile", "Taser", "Fx", "Blackout",
-	"Ready", "Vote", "Stash", "Sprint", "Swing", "Uniform", "Cheat",
+	"Round",
+	"Role",
+	"Toast",
+	"Results",
+	"Profile",
+	"Taser",
+	"Fx",
+	"Blackout",
+	"Ready",
+	"Vote",
+	"Stash",
+	"Sprint",
+	"Swing",
+	"Uniform",
+	"Cheat",
 }
 local FOLDER = "Remotes"
 

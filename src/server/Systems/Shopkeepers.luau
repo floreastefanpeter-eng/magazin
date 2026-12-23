@@ -89,21 +89,42 @@ local function makeTool(name: ToolName): Tool
 		handle.Color = Color3.fromRGB(35, 36, 40)
 		tool.Grip = CFrame.new(0, -0.1, 0)
 		piece(Vector3.new(0.36, 0.42, 1.3), CFrame.new(0, 0.5, -0.35), Color3.fromRGB(250, 205, 40))
-		piece(Vector3.new(0.1, 0.1, 0.15), CFrame.new(-0.1, 0.55, -1.05), Color3.fromRGB(120, 220, 255), Enum.Material.Neon)
-		piece(Vector3.new(0.1, 0.1, 0.15), CFrame.new(0.1, 0.55, -1.05), Color3.fromRGB(120, 220, 255), Enum.Material.Neon)
+		piece(
+			Vector3.new(0.1, 0.1, 0.15),
+			CFrame.new(-0.1, 0.55, -1.05),
+			Color3.fromRGB(120, 220, 255),
+			Enum.Material.Neon
+		)
+		piece(
+			Vector3.new(0.1, 0.1, 0.15),
+			CFrame.new(0.1, 0.55, -1.05),
+			Color3.fromRGB(120, 220, 255),
+			Enum.Material.Neon
+		)
 	else
 		handle.Size = Vector3.new(0.22, 0.22, 4.6)
 		handle.Color = Color3.fromRGB(176, 124, 74)
 		handle.Material = Enum.Material.Wood
 		tool.Grip = CFrame.new(0, 0, 1.2)
 		piece(Vector3.new(1.5, 0.3, 0.35), CFrame.new(0, 0, -2.3), Color3.fromRGB(190, 45, 45))
-		piece(Vector3.new(1.7, 0.35, 1), CFrame.new(0, 0, -2.95), Color3.fromRGB(226, 194, 110), Enum.Material.Fabric)
+		piece(
+			Vector3.new(1.7, 0.35, 1),
+			CFrame.new(0, 0, -2.95),
+			Color3.fromRGB(226, 194, 110),
+			Enum.Material.Fabric
+		)
 	end
 	handle.Parent = tool
 	return tool
 end
 
-function Shopkeepers.spawn(player: Player?, name: string, outfit: Outfits.Outfit, position: Vector3, lookAt: Vector3): Keeper
+function Shopkeepers.spawn(
+	player: Player?,
+	name: string,
+	outfit: Outfits.Outfit,
+	position: Vector3,
+	lookAt: Vector3
+): Keeper
 	local model = Characters.create(outfit, position, lookAt, false)
 	model.Name = "Shopkeeper"
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
@@ -220,7 +241,13 @@ local function aimError(eye: Vector3, direction: Vector3, root: BasePart): numbe
 	return best
 end
 
-local function findTarget(eye: Vector3, direction: Vector3, range: number, degrees: number, flat: boolean): Shoppers.Shopper?
+local function findTarget(
+	eye: Vector3,
+	direction: Vector3,
+	range: number,
+	degrees: number,
+	flat: boolean
+): Shoppers.Shopper?
 	if flat then
 		local level = Vector3.new(direction.X, 0, direction.Z)
 		if level.Magnitude < 0.05 then

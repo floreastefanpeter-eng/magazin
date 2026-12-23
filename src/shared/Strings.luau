@@ -51,34 +51,64 @@ local entries: { [string]: Entry } = {
 	taser_charges = { ro = "Taser: {count}/{max}", en = "Taser: {count}/{max}" },
 	taser_empty = { ro = "Taserul se încarcă…", en = "Taser is recharging…" },
 
-	toast_basket_full = { ro = "Coșul e plin. Golește-l la casă.", en = "Basket is full. Empty it at checkout." },
-	toast_need_more = { ro = "Mai ai {count} pe listă, nu poți pleca încă.", en = "{count} left on your list, you can't leave yet." },
+	toast_basket_full = {
+		ro = "Coșul e plin. Golește-l la casă.",
+		en = "Basket is full. Empty it at checkout.",
+	},
+	toast_need_more = {
+		ro = "Mai ai {count} pe listă, nu poți pleca încă.",
+		en = "{count} left on your list, you can't leave yet.",
+	},
 	toast_stashed = { ro = "Ai ascuns: {product}", en = "Hidden: {product}" },
-	toast_dropped = { ro = "Mătura ți-a scos din haină: {product}", en = "The broom knocked out: {product}" },
-	toast_evidence = { ro = "I-a căzut din haină: {product}. E HOȚ!", en = "Dropped from the jacket: {product}. THIEF!" },
-	toast_missing = { ro = "Culoarul {aisle}, lipsește: {product}", en = "Aisle {aisle}, missing: {product}" },
+	toast_dropped = {
+		ro = "Mătura ți-a scos din haină: {product}",
+		en = "The broom knocked out: {product}",
+	},
+	toast_evidence = {
+		ro = "I-a căzut din haină: {product}. E HOȚ!",
+		en = "Dropped from the jacket: {product}. THIEF!",
+	},
+	toast_missing = {
+		ro = "Culoarul {aisle}, lipsește: {product}",
+		en = "Aisle {aisle}, missing: {product}",
+	},
 	toast_missing_cold = {
 		ro = "Lipsește din frigider: {product}",
 		en = "Missing from the fridge: {product}",
 	},
-	toast_wrong = { ro = "Client nevinovat! −{penalty} reputație", en = "Innocent customer! −{penalty} reputation" },
+	toast_wrong = {
+		ro = "Client nevinovat! −{penalty} reputație",
+		en = "Innocent customer! −{penalty} reputation",
+	},
 	toast_caught = { ro = "{name} a fost prins!", en = "{name} got caught!" },
 	toast_escaped = { ro = "{name} a scăpat cu marfa!", en = "{name} escaped with the goods!" },
 	toast_left = { ro = "Un hoț a părăsit jocul.", en = "A thief left the game." },
-	toast_sale = { ro = "REDUCERE la {product}! Toată lumea la raft!", en = "SALE on {product}! Everyone to the shelf!" },
+	toast_sale = {
+		ro = "REDUCERE la {product}! Toată lumea la raft!",
+		en = "SALE on {product}! Everyone to the shelf!",
+	},
 	toast_blackout = { ro = "Pană de curent!", en = "Power cut!" },
 	toast_opening = { ro = "Shopkeeper-ul a ieșit din birou!", en = "The shopkeeper is out of the office!" },
-	toast_waiting = { ro = "Runda e în desfășurare. Intri la următoarea.", en = "Round in progress. You're in the next one." },
+	toast_waiting = {
+		ro = "Runda e în desfășurare. Intri la următoarea.",
+		en = "Round in progress. You're in the next one.",
+	},
 	toast_bought = { ro = "Uniformă cumpărată!", en = "Uniform bought!" },
 	toast_poor = { ro = "Nu ai destui lei.", en = "Not enough coins." },
 
 	win_shopkeeper = { ro = "SHOPKEEPER-UL CÂȘTIGĂ", en = "SHOPKEEPER WINS" },
 	win_thieves = { ro = "HOȚII CÂȘTIGĂ", en = "THIEVES WIN" },
-	reason_fired = { ro = "Prea mulți clienți loviți: a fost concediat.", en = "Too many customers hit: he got fired." },
+	reason_fired = {
+		ro = "Prea mulți clienți loviți: a fost concediat.",
+		en = "Too many customers hit: he got fired.",
+	},
 	reason_left = { ro = "Shopkeeper-ul a părăsit jocul.", en = "The shopkeeper left the game." },
 	reason_escaped = { ro = "Au ieșit cu marfa pe ușă.", en = "They walked out with the goods." },
 	reason_caught = { ro = "Hoții au fost prinși.", en = "The thieves were caught." },
-	reason_time = { ro = "Magazinul s-a închis cu hoții înăuntru.", en = "The store closed with thieves inside." },
+	reason_time = {
+		ro = "Magazinul s-a închis cu hoții înăuntru.",
+		en = "The store closed with thieves inside.",
+	},
 	coins = { ro = "{count} lei", en = "{count} lei" },
 	owned = { ro = "Poartă", en = "Wear" },
 	equipped = { ro = "Echipată", en = "Wearing" },
@@ -105,7 +135,8 @@ function Strings.get(language: string, key: string, args: Types.TextArgs?): stri
 end
 
 -- string.upper nu stie diacritice: "SuperCoș" ar iesi "SUPERCOș"
-local DIACRITICS: { [string]: string } = { ["ă"] = "Ă", ["â"] = "Â", ["î"] = "Î", ["ș"] = "Ș", ["ț"] = "Ț" }
+local DIACRITICS: { [string]: string } =
+	{ ["ă"] = "Ă", ["â"] = "Â", ["î"] = "Î", ["ș"] = "Ș", ["ț"] = "Ț" }
 function Strings.upper(text: string): string
 	local result = string.upper(text)
 	for small, big in DIACRITICS do

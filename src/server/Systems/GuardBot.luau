@@ -95,7 +95,11 @@ local function lookAround(keeper: Shopkeepers.Keeper, bonus: number)
 	local at = keeper.root.Position
 	for _ = 1, 3 do
 		local angle = math.random() * math.pi * 2
-		Mover.face(keeper.model, keeper.root, { x = at.X + math.cos(angle) * 5, z = at.Z + math.sin(angle) * 5 })
+		Mover.face(
+			keeper.model,
+			keeper.root,
+			{ x = at.X + math.cos(angle) * 5, z = at.Z + math.sin(angle) * 5 }
+		)
 		for _, shopper in Shoppers.all() do
 			if bonus > 0 and sees(keeper, shopper) then
 				add(shopper, math.random() * bonus)
@@ -159,9 +163,17 @@ function GuardBot.run(keeper: Shopkeepers.Keeper, layout: Layout.Layout)
 			else
 				local alert = alertShelf
 				alertShelf = nil
-				local arrived = Mover.walk(keeper.humanoid, keeper.root, layout, alert or patrolPoint(layout), function()
-					return not keeper.alive or mostSuspicious() ~= nil or (alert == nil and alertShelf ~= nil)
-				end)
+				local arrived = Mover.walk(
+					keeper.humanoid,
+					keeper.root,
+					layout,
+					alert or patrolPoint(layout),
+					function()
+						return not keeper.alive
+							or mostSuspicious() ~= nil
+							or (alert == nil and alertShelf ~= nil)
+					end
+				)
 				if keeper.alive and arrived then
 					lookAround(keeper, if alert then 48 else 0)
 				end
@@ -191,7 +203,13 @@ function GuardBot.init()
 		-- Indiciul adevarat, la vedere si pentru un om: dupa scotocit lipseste ceva din cos
 		task.wait(Config.Shopper.StashSeconds + 0.2)
 		for _, keeper in watching do
-			if keeper.alive and shopper.alive and #shopper.basket < before and math.random() < NOTICE and sees(keeper, shopper) then
+			if
+				keeper.alive
+				and shopper.alive
+				and #shopper.basket < before
+				and math.random() < NOTICE
+				and sees(keeper, shopper)
+			then
 				add(shopper, 60)
 			end
 		end

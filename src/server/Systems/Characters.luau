@@ -41,7 +41,12 @@ local function getTemplate(): Model
 	local model = built :: Model
 	for _, item in model:GetDescendants() do
 		-- Animate/Health si culorile standard: le inlocuim cu ale noastre, la fel pentru toti
-		if item:IsA("LuaSourceContainer") or item:IsA("BodyColors") or item:IsA("Accessory") or item:IsA("Clothing") then
+		if
+			item:IsA("LuaSourceContainer")
+			or item:IsA("BodyColors")
+			or item:IsA("Accessory")
+			or item:IsA("Clothing")
+		then
 			item:Destroy()
 		end
 	end
@@ -196,7 +201,12 @@ function Characters.basketSpot(index: number): CFrame
 	return CFrame.new(-0.3 + column * 0.6, -0.95, -0.6 + row * 0.6)
 end
 
-function Characters.create(outfit: Outfits.Outfit, position: Vector3, lookAt: Vector3, withBasket: boolean): Model
+function Characters.create(
+	outfit: Outfits.Outfit,
+	position: Vector3,
+	lookAt: Vector3,
+	withBasket: boolean
+): Model
 	local model = getTemplate():Clone()
 	model.Name = "Shopper" -- niciodata numele jucatorului
 	dress(model, outfit)

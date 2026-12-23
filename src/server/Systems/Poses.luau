@@ -102,7 +102,10 @@ function Poses.attach(model: Model): Handle
 
 	return {
 		update = function(speed: number)
-			local wanted: "idle" | "walk" | "run" = if speed < 0.6 then "idle" elseif speed < 11 then "walk" else "run"
+			local wanted: "idle" | "walk" | "run" = if speed < 0.6
+				then "idle"
+				elseif speed < 11 then "walk"
+				else "run"
 			if wanted ~= current then
 				current = wanted
 				walk:Stop(0.15)

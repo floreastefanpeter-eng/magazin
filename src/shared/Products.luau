@@ -50,14 +50,31 @@ local list: { Product } = {
 	product("paste", "🍝", "Paste", "Pasta", "box", { 0.5, 1.1, 0.35 }, { 50, 100, 190 }),
 	product("detergent", "🧴", "Detergent", "Detergent", "bottle", { 0.7, 1.1, 0.45 }, { 60, 130, 220 }),
 	product("sapun", "🧼", "Săpun", "Soap", "box", { 0.6, 0.35, 0.4 }, { 245, 180, 205 }),
-	product("hartie", "🧻", "Hârtie igienică", "Toilet paper", "can", { 0.8, 0.8, 0.8 }, { 245, 245, 245 }),
+	product(
+		"hartie",
+		"🧻",
+		"Hârtie igienică",
+		"Toilet paper",
+		"can",
+		{ 0.8, 0.8, 0.8 },
+		{ 245, 245, 245 }
+	),
 	product("baterii", "🔋", "Baterii", "Batteries", "box", { 0.4, 0.6, 0.2 }, { 40, 40, 45 }),
 	product("lapte", "🥛", "Lapte", "Milk", "box", { 0.5, 1.1, 0.5 }, { 240, 245, 255 }, true),
 	product("cascaval", "🧀", "Cașcaval", "Cheese", "box", { 0.8, 0.45, 0.6 }, { 255, 205, 70 }, true),
 	product("salam", "🥩", "Salam", "Salami", "can", { 0.4, 1, 0.4 }, { 160, 45, 50 }, true),
 	product("iaurt", "🥣", "Iaurt", "Yogurt", "can", { 0.5, 0.55, 0.5 }, { 120, 190, 250 }, true),
 	product("oua", "🥚", "Ouă", "Eggs", "box", { 1, 0.4, 0.6 }, { 215, 195, 165 }, true),
-	product("inghetata", "🍦", "Înghețată", "Ice cream", "box", { 0.8, 0.55, 0.55 }, { 250, 170, 200 }, true),
+	product(
+		"inghetata",
+		"🍦",
+		"Înghețată",
+		"Ice cream",
+		"box",
+		{ 0.8, 0.55, 0.55 },
+		{ 250, 170, 200 },
+		true
+	),
 }
 
 local byId: { [string]: Product } = {}

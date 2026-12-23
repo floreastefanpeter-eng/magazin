@@ -211,7 +211,12 @@ function scenarios.shopkeeper()
 	end
 	local function find(kind)
 		for _, shopper in Shoppers.all() do
-			if shopper.kind == kind and not shopper.caught and shopper.root.Position.Z > 0 and shopper.root.Position.X > 0 then
+			if
+				shopper.kind == kind
+				and not shopper.caught
+				and shopper.root.Position.Z > 0
+				and shopper.root.Position.X > 0
+			then
 				return shopper
 			end
 		end
@@ -247,10 +252,18 @@ function scenarios.shopkeeper()
 	check(not bot.alive, "hotul prins dispare")
 
 	-- mesaje stricate de la un exploiter
-	for _, garbage in {
-		{ "taser" }, { "taser", 5 }, { 5, Vector3.xAxis }, { "taser", Vector3.zero },
-		{ "taser", Vector3.new(0 / 0, 0, 0) }, { "taser", Vector3.new(math.huge, 0, 0) }, { nil, nil }, { "bomba", Vector3.xAxis },
-	} do
+	for _, garbage in
+		{
+			{ "taser" },
+			{ "taser", 5 },
+			{ 5, Vector3.xAxis },
+			{ "taser", Vector3.zero },
+			{ "taser", Vector3.new(0 / 0, 0, 0) },
+			{ "taser", Vector3.new(math.huge, 0, 0) },
+			{ nil, nil },
+			{ "bomba", Vector3.xAxis },
+		}
+	do
 		fire(world, player, "Swing", garbage[1], garbage[2])
 		fire(world, player, "Vote", garbage[1])
 		fire(world, player, "Uniform", garbage[2])
@@ -265,7 +278,10 @@ function scenarios.shopkeeper()
 	-- concediere
 	Shopkeepers.changeReputation(-100)
 	world.run(1)
-	check(world.lastResults and world.lastResults.winner == "thieves" and world.lastResults.reason == "fired", "concediat")
+	check(
+		world.lastResults and world.lastResults.winner == "thieves" and world.lastResults.reason == "fired",
+		"concediat"
+	)
 	finish(world, "shopkeeper")
 end
 
@@ -297,7 +313,10 @@ function scenarios.multi()
 		end
 	end
 	check(npcModel.Name == playerModel.Name, "acelasi nume de model")
-	check(next(npcModel._.attributes) == nil and next(playerModel._.attributes) == nil, "niciun atribut care tradeaza")
+	check(
+		next(npcModel._.attributes) == nil and next(playerModel._.attributes) == nil,
+		"niciun atribut care tradeaza"
+	)
 	for _, name in { "WalkSpeed", "HipHeight" } do
 		check(npcModel.Humanoid[name] == playerModel.Humanoid[name], `acelasi {name}`)
 	end
@@ -399,29 +418,53 @@ function scenarios.client()
 		world.run(0.5)
 	end
 	local round = {
-		phase = "intermission", endsAt = 1020, mapId = "super", reputation = 100,
-		thievesTotal = 3, thievesActive = 3, thievesEscaped = 0, votes = { super = 2 },
+		phase = "intermission",
+		endsAt = 1020,
+		mapId = "super",
+		reputation = 100,
+		thievesTotal = 3,
+		thievesActive = 3,
+		thievesEscaped = 0,
+		votes = { super = 2 },
 	}
 	for _, phase in { "intermission", "prep", "round", "results", "round" } do
 		round.phase = phase
 		get("Round", round)
 		for _, role in { "lobby", "thief", "shopkeeper", "decoy", "escaped", "thief" } do
 			get("Role", {
-				role = role, basketCount = 1, teammates = {},
+				role = role,
+				basketCount = 1,
+				teammates = {},
 				list = if role == "thief"
-					then { { productId = "lapte", state = "stashed" }, { productId = "ulei", state = "basket" }, { productId = "oua", state = "missing" } }
+					then {
+						{ productId = "lapte", state = "stashed" },
+						{ productId = "ulei", state = "basket" },
+						{ productId = "oua", state = "missing" },
+					}
 					else {},
 			})
 		end
 	end
 	for index = 1, 7 do
-		get("Toast", "toast_missing", { product = "@lapte", aisle = 2 }, if index % 2 == 0 then "bad" else "good")
+		get(
+			"Toast",
+			"toast_missing",
+			{ product = "@lapte", aisle = 2 },
+			if index % 2 == 0 then "bad" else "good"
+		)
 	end
 	get("Results", {
-		winner = "thieves", reason = "escaped",
-		rows = { { name = "Eu", role = "escaped", reward = 100, bot = false }, { name = "Bot", role = "shopkeeper", reward = 10, bot = true } },
+		winner = "thieves",
+		reason = "escaped",
+		rows = {
+			{ name = "Eu", role = "escaped", reward = 100, bot = false },
+			{ name = "Bot", role = "shopkeeper", reward = 10, bot = true },
+		},
 	})
-	get("Profile", { coins = 320, wins = 2, owned = { clasic = true, albastru = true }, uniform = "albastru" })
+	get(
+		"Profile",
+		{ coins = 320, wins = 2, owned = { clasic = true, albastru = true }, uniform = "albastru" }
+	)
 	get("Taser", 2, 3)
 	get("Fx", "taser", nil, Vector3.new(0, 3, 0), Vector3.new(10, 3, 0), true)
 	get("Fx", "broom", nil, Vector3.new(0, 3, 0), Vector3.new(5, 3, 0), false)
@@ -459,7 +502,9 @@ local function balance(rounds)
 			table.insert(text, `{reason}={count}`)
 		end
 		print(
-			`{map}: shopkeeper {wins.shopkeeper} - hoti {wins.thieves} | {table.concat(text, " ")} | prinsi {caught} scapati {escapes} | durata medie {math.floor(length / rounds)}s | reputatie medie {math.floor(reputation / rounds)}`
+			`{map}: shopkeeper {wins.shopkeeper} - hoti {wins.thieves} | {table.concat(text, " ")} | prinsi {caught} scapati {escapes} | durata medie {math.floor(
+				length / rounds
+			)}s | reputatie medie {math.floor(reputation / rounds)}`
 		)
 	end
 end

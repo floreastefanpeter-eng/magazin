@@ -127,13 +127,27 @@ function Mock.new(options)
 
 	-- instante ------------------------------------------------------------
 	local PARENTS = {
-		Part = "BasePart", MeshPart = "BasePart", SpawnLocation = "BasePart",
-		LocalScript = "LuaSourceContainer", Script = "LuaSourceContainer", ModuleScript = "LuaSourceContainer",
-		Shirt = "Clothing", Pants = "Clothing",
+		Part = "BasePart",
+		MeshPart = "BasePart",
+		SpawnLocation = "BasePart",
+		LocalScript = "LuaSourceContainer",
+		Script = "LuaSourceContainer",
+		ModuleScript = "LuaSourceContainer",
+		Shirt = "Clothing",
+		Pants = "Clothing",
 	}
 	local EVENTS = {
-		ChildAdded = true, ChildRemoved = true, Died = true, Triggered = true, Activated = true, OnServerEvent = true,
-		OnClientEvent = true, PlayerAdded = true, PlayerRemoving = true, CharacterAdded = true, InputBegan = true,
+		ChildAdded = true,
+		ChildRemoved = true,
+		Died = true,
+		Triggered = true,
+		Activated = true,
+		OnServerEvent = true,
+		OnClientEvent = true,
+		PlayerAdded = true,
+		PlayerRemoving = true,
+		CharacterAdded = true,
+		InputBegan = true,
 		InputEnded = true,
 	}
 	local methods = {}
@@ -142,14 +156,27 @@ function Mock.new(options)
 
 	local function create(class, props)
 		local data = {
-			ClassName = class, Name = class, children = {}, attributes = {}, tags = {}, signals = {}, changed = {},
+			ClassName = class,
+			Name = class,
+			children = {},
+			attributes = {},
+			tags = {},
+			signals = {},
+			changed = {},
 			props = props or {},
 		}
 		return setmetatable({ _ = data }, meta)
 	end
 	world.create = create
 	local DEFAULTS = {
-		BasePart = { Transparency = 0, CanCollide = true, CanQuery = true, Anchored = false, AssemblyMass = 12, CastShadow = true },
+		BasePart = {
+			Transparency = 0,
+			CanCollide = true,
+			CanQuery = true,
+			Anchored = false,
+			AssemblyMass = 12,
+			CastShadow = true,
+		},
 		Humanoid = { WalkSpeed = 16, HipHeight = 2, PlatformStand = false, Health = 100 },
 		Sound = { IsPlaying = false },
 		GuiObject = {},
@@ -394,7 +421,10 @@ function Mock.new(options)
 	end
 	-- mesaje
 	function methods.FireClient(self, player, ...)
-		table.insert(world.sent, { name = self.Name, player = player, args = table.pack(...), time = world.time })
+		table.insert(
+			world.sent,
+			{ name = self.Name, player = player, args = table.pack(...), time = world.time }
+		)
 		if world.onSend then
 			world.onSend(self.Name, player, ...)
 		end
@@ -440,7 +470,10 @@ function Mock.new(options)
 			for _, item in model:GetChildren() do
 				if item:IsA("BasePart") and item.CanQuery then
 					local p, s = item.Position, item.Size / 2
-					table.insert(boxCache, { p.X - s.X, p.Y - s.Y, p.Z - s.Z, p.X + s.X, p.Y + s.Y, p.Z + s.Z })
+					table.insert(
+						boxCache,
+						{ p.X - s.X, p.Y - s.Y, p.Z - s.Z, p.X + s.X, p.Y + s.Y, p.Z + s.Z }
+					)
 				end
 			end
 		end
@@ -478,8 +511,12 @@ function Mock.new(options)
 	local function buildRig()
 		local model = create("Model")
 		local sizes = {
-			HumanoidRootPart = Vector3.new(2, 2, 1), Head = Vector3.new(1.2, 1.2, 1.2), UpperTorso = Vector3.new(2, 1.6, 1),
-			LowerTorso = Vector3.new(2, 0.4, 1), LeftHand = Vector3.new(1, 0.3, 1), RightHand = Vector3.new(1, 0.3, 1),
+			HumanoidRootPart = Vector3.new(2, 2, 1),
+			Head = Vector3.new(1.2, 1.2, 1.2),
+			UpperTorso = Vector3.new(2, 1.6, 1),
+			LowerTorso = Vector3.new(2, 0.4, 1),
+			LeftHand = Vector3.new(1, 0.3, 1),
+			RightHand = Vector3.new(1, 0.3, 1),
 		}
 		for _, side in { "Left", "Right" } do
 			for _, limb in { "UpperArm", "LowerArm", "UpperLeg", "LowerLeg", "Foot" } do
@@ -566,7 +603,10 @@ function Mock.new(options)
 			return tagAdded[tag]
 		end,
 	})
-	service("PhysicsService", { RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end })
+	service(
+		"PhysicsService",
+		{ RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
+	)
 	service("TweenService", {
 		Create = function(_, item, info, goal)
 			return {
@@ -727,13 +767,31 @@ function Mock.new(options)
 	end
 
 	-- mediul in care ruleaza codul jocului ----------------------------------
-	for _, name in {
-		"Vector3", "Vector2", "CFrame", "Color3", "UDim", "UDim2", "Enum", "NumberSequence", "ColorSequence",
-	} do
+	for _, name in
+		{
+			"Vector3",
+			"Vector2",
+			"CFrame",
+			"Color3",
+			"UDim",
+			"UDim2",
+			"Enum",
+			"NumberSequence",
+			"ColorSequence",
+		}
+	do
 		ENV[name] = roblox[name]
 	end
-	ENV.TweenInfo = { new = function(...) return table.pack(...) end }
-	ENV.RaycastParams = { new = function() return {} end }
+	ENV.TweenInfo = {
+		new = function(...)
+			return table.pack(...)
+		end,
+	}
+	ENV.RaycastParams = {
+		new = function()
+			return {}
+		end,
+	}
 	ENV.Instance = {
 		new = function(class)
 			return create(class)
@@ -742,7 +800,14 @@ function Mock.new(options)
 	ENV.game = game
 	ENV.workspace = world.workspace
 	ENV.task = task
-	ENV.os = { clock = function() return world.time end, time = function() return 100000 + math.floor(world.time) end }
+	ENV.os = {
+		clock = function()
+			return world.time
+		end,
+		time = function()
+			return 100000 + math.floor(world.time)
+		end,
+	}
 	ENV.warn = function(...)
 		table.insert(world.warnings, table.concat({ tostring(...) }, " "))
 	end

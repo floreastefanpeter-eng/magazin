@@ -178,9 +178,7 @@ end
 
 function Shoppers.canAct(shopper: Shopper): boolean
 	local now = os.clock()
-	return shopper.alive
-		and not shopper.caught
-		and now >= shopper.stunnedUntil and now >= shopper.busyUntil
+	return shopper.alive and not shopper.caught and now >= shopper.stunnedUntil and now >= shopper.busyUntil
 end
 
 function Shoppers.point(shopper: Shopper): Layout.Point
@@ -439,12 +437,15 @@ function Shoppers.start()
 			else
 				shopper.stamina = math.min(
 					Config.Shopper.SprintSeconds,
-					shopper.stamina + elapsed * Config.Shopper.SprintSeconds / Config.Shopper.SprintRecoverySeconds
+					shopper.stamina
+						+ elapsed * Config.Shopper.SprintSeconds / Config.Shopper.SprintRecoverySeconds
 				)
 			end
 			refreshSpeed(shopper)
 			local velocity = shopper.root.AssemblyLinearVelocity
-			local moving = if Shoppers.isStunned(shopper) then 0 else Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+			local moving = if Shoppers.isStunned(shopper)
+				then 0
+				else Vector3.new(velocity.X, 0, velocity.Z).Magnitude
 			shopper.pose.update(moving)
 			if shopper.player and sinceCheck >= 0.5 then
 				checkSpeed(shopper)

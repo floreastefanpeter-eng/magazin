@@ -83,7 +83,14 @@ local function isWatched(shopper: Shoppers.Shopper): boolean
 	return false
 end
 
-local function browse(brain: Brain, layout: Layout.Layout, slot: Layout.Slot, look: number, take: boolean, putBack: boolean)
+local function browse(
+	brain: Brain,
+	layout: Layout.Layout,
+	slot: Layout.Slot,
+	look: number,
+	take: boolean,
+	putBack: boolean
+)
 	local shopper = brain.shopper
 	local along = (math.random() - 0.5) * 3
 	local spot = {

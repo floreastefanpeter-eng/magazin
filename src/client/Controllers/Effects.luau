@@ -109,7 +109,8 @@ local function blackout(seconds: number)
 end
 
 local function outlineTeammates()
-	local folder: Folder = Ui.make("Folder", { Name = "Teammates", Parent = player:WaitForChild("PlayerGui") })
+	local folder: Folder =
+		Ui.make("Folder", { Name = "Teammates", Parent = player:WaitForChild("PlayerGui") })
 	local function refresh()
 		folder:ClearAllChildren()
 		if State.role.role ~= "thief" then

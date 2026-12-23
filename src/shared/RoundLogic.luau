@@ -35,7 +35,11 @@ function RoundLogic.roster(players: number, soloAsThief: boolean): Roster
 end
 
 -- Ajunge shopkeeper cine a asteptat cel mai mult; la egalitate decide zarul.
-function RoundLogic.pickShopkeepers(candidates: { Candidate }, count: number, rng: Layout.Rng): { [number]: boolean }
+function RoundLogic.pickShopkeepers(
+	candidates: { Candidate },
+	count: number,
+	rng: Layout.Rng
+): { [number]: boolean }
 	local order = Layout.shuffle(candidates, rng)
 	local ranked: { Ranked } = {}
 	for index, candidate in order do
@@ -67,7 +71,12 @@ function RoundLogic.outcome(score: Score): (Types.Side?, string)
 	return "shopkeeper", if score.active > 0 then "time" else "caught"
 end
 
-function RoundLogic.pickMap(votes: { [string]: number }, ids: { string }, players: number, rng: Layout.Rng): string
+function RoundLogic.pickMap(
+	votes: { [string]: number },
+	ids: { string },
+	players: number,
+	rng: Layout.Rng
+): string
 	local best, tied = 0, {}
 	for _, id in ids do
 		local count = votes[id] or 0

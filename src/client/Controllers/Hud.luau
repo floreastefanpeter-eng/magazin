@@ -52,7 +52,11 @@ local function buildTill(gui: ScreenGui)
 		clock,
 	})
 
-	local fill = Ui.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Ui.Green }, { Ui.corner(5) })
+	local fill = Ui.make(
+		"Frame",
+		{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Ui.Green },
+		{ Ui.corner(5) }
+	)
 	local reputationText = Ui.label({
 		Size = UDim2.fromScale(1, 1),
 		Font = Ui.Title,
@@ -96,7 +100,10 @@ local function buildTill(gui: ScreenGui)
 		local share = round.reputation / Config.Shopkeeper.ReputationStart
 		Ui.tween(fill, Ui.Fast, {
 			Size = UDim2.fromScale(share, 1),
-			BackgroundColor3 = if share > 0.6 then Ui.Green elseif share > 0.3 then Color3.fromRGB(230, 145, 30) else Ui.Red,
+			BackgroundColor3 = if share > 0.6
+				then Ui.Green
+				elseif share > 0.3 then Color3.fromRGB(230, 145, 30)
+				else Ui.Red,
 		})
 	end
 	State.roundChanged.connect(refresh)
@@ -107,7 +114,9 @@ local function buildTill(gui: ScreenGui)
 			if round then
 				local left = math.max(0, math.ceil(round.endsAt - workspace:GetServerTimeNow()))
 				clock.Text = string.format("%d:%02d", left // 60, left % 60)
-				clock.TextColor3 = if left <= 15 and round.phase == "round" then Color3.fromRGB(255, 110, 100) else Ui.Till
+				clock.TextColor3 = if left <= 15 and round.phase == "round"
+					then Color3.fromRGB(255, 110, 100)
+					else Ui.Till
 			end
 			task.wait(0.2)
 		end
@@ -171,7 +180,10 @@ local function buildReceipt(gui: ScreenGui)
 				Size = UDim2.new(1, 0, 0, 24),
 				Font = Ui.Mono,
 				TextSize = 17,
-				TextColor3 = if stashed then Ui.Green elseif entry.state == "basket" then Color3.fromRGB(176, 104, 0) else Ui.Ink,
+				TextColor3 = if stashed
+					then Ui.Green
+					elseif entry.state == "basket" then Color3.fromRGB(176, 104, 0)
+					else Ui.Ink,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Text = mark .. State.productName(entry.productId),
 				LayoutOrder = index,
@@ -330,7 +342,10 @@ local function buildActions(gui: ScreenGui)
 		LayoutOrder = 1,
 		Parent = column,
 	}, { Ui.corner(6) })
-	local cameras = Ui.button({ Size = size, Text = hint(State.text("action_cameras"), "C"), LayoutOrder = 2, Parent = column }, Cctv.toggle)
+	local cameras = Ui.button(
+		{ Size = size, Text = hint(State.text("action_cameras"), "C"), LayoutOrder = 2, Parent = column },
+		Cctv.toggle
+	)
 	local sprint = Ui.button({
 		Size = size,
 		Text = hint(State.text("action_sprint"), "Shift"),

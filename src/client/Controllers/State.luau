@@ -10,7 +10,9 @@ local Signal = require(ReplicatedStorage.Shared.Signal)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
 
-local language = if string.sub(string.lower(LocalizationService.RobloxLocaleId), 1, 2) == "ro" then "ro" else "en"
+local language = if string.sub(string.lower(LocalizationService.RobloxLocaleId), 1, 2) == "ro"
+	then "ro"
+	else "en"
 
 local State = {
 	language = language,
@@ -34,7 +36,11 @@ end
 function State.text(key: string, args: Types.TextArgs?): string
 	local resolved: Types.TextArgs = {}
 	for name, value in args or {} do
-		if typeof(value) == "string" and string.sub(value, 1, 1) == "@" and Products.byId[string.sub(value, 2)] then
+		if
+			typeof(value) == "string"
+			and string.sub(value, 1, 1) == "@"
+			and Products.byId[string.sub(value, 2)]
+		then
 			resolved[name] = State.productName(string.sub(value, 2))
 		else
 			resolved[name] = value
