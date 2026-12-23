@@ -135,6 +135,74 @@ end
 
 local scenarios = {}
 
+-- Cabinele de proba din Cloudies
+function scenarios.cabine()
+	local world = start()
+	world.run(1)
+	local player = world.join("Ana", 3)
+	world.run(1)
+	fire(world, player, "Vote", "hiper")
+	check(untilPhase(world, "round", 100), "runda porneste")
+	local Shoppers, Shopkeepers = system(world, "Shoppers"), system(world, "Shopkeepers")
+	local Cabins, Store = system(world, "Cabins"), system(world, "Store")
+	Shopkeepers.armed = false
+	local layout = Store.layout()
+	check(#layout.cabins == 3, "trei cabine")
+	local shopper = Shoppers.ofPlayer(player)
+	local cabin
+	for _, option in layout.cabins do
+		if Cabins.isFree(option.id) then
+			cabin = option
+		end
+	end
+	local before = shopper.outfit.id
+	check(Cabins.use(shopper, cabin) == "no", "de la distanta nu merge")
+	setPosition(shopper, cabin.inside.x, cabin.inside.z)
+	for _, slot in layout.slots do
+		if slot.productId == shopper.list[1] then
+			setPosition(shopper, slot.stand.x, slot.stand.z)
+			Shoppers.take(shopper, slot)
+			break
+		end
+	end
+	world.run(1)
+	setPosition(shopper, cabin.inside.x, cabin.inside.z)
+	for _, prompt in world.game:GetService("CollectionService"):GetTagged("CabinPrompt") do
+		if prompt:GetAttribute("Cabin") == cabin.id then
+			prompt.Triggered:Fire(player)
+		end
+	end
+	check(not Cabins.isFree(cabin.id), "cabina se ocupa")
+	check(
+		not Store.canSee(Vector3.new(cabin.front.x, 4.8, cabin.front.z), shopper.root.Position),
+		"perdeaua il ascunde"
+	)
+	check(not Shoppers.canAct(shopper), "nu face altceva intre timp")
+	world.run(3.2)
+	check(shopper.outfit.id ~= before, "are alta tinuta")
+	check(Cabins.isFree(cabin.id), "cabina se elibereaza")
+	check(
+		Store.canSee(Vector3.new(cabin.front.x, 4.8, cabin.front.z), shopper.root.Position),
+		"perdeaua se deschide"
+	)
+	local baskets, extras = 0, 0
+	for _, item in shopper.model:GetChildren() do
+		baskets += if item.Name == "Basket" then 1 else 0
+		extras += if item.Name == "Product" then 1 else 0
+	end
+	check(baskets == 8 and extras == #shopper.basket and extras == 1, "cosul si produsele raman")
+	check(Cabins.use(shopper, cabin) == "wait", "nu o poate folosi la nesfarsit")
+	-- si NPC-urile intra, altfel cabina ar fi o capcana pentru hoti
+	local changed = { npc = 0, bot = 0 }
+	Shoppers.redressed.connect(function(who)
+		changed[who.kind] = (changed[who.kind] or 0) + 1
+	end)
+	world.run(150)
+	check(changed.npc >= 3, `si NPC-urile se schimba: {changed.npc}`)
+	check(untilPhase(world, "intermission", 400), "runda se termina")
+	finish(world, "cabine")
+end
+
 -- Emote-urile: cumparare, scena de la final, miscari fara piese pierdute
 function scenarios.emoteuri()
 	local world = start()
@@ -569,7 +637,7 @@ function scenarios.client()
 		get(
 			"Toast",
 			"toast_missing",
-			{ product = "@lapte", aisle = 2 },
+			{ product = "@lapte", zone = "#zone_aisle", number = 2 },
 			if index % 2 == 0 then "bad" else "good"
 		)
 	end
@@ -623,6 +691,16 @@ function scenarios.rafturi()
 		for _, piece in pieces or {} do
 			local at, size = piece.at, piece.size
 			local tall = if piece.kind == "tube" then size[2] elseif #size == 3 then size[2] else size[1]
+			local turn = piece.turn
+			if turn and piece.kind == "egg" then
+				-- elipsoid inclinat: cat ocupa pe verticala
+				local x, z = math.rad(turn[1]), math.rad(turn[3])
+				tall = math.sqrt(
+					(math.cos(x) * math.cos(z) * size[2]) ^ 2
+						+ (math.sin(x) * size[3]) ^ 2
+						+ (math.sin(z) * size[1]) ^ 2
+				)
+			end
 			check(at[2] - tall / 2 > -0.03, `{product.id}: nu intra in raft`)
 			check(at[2] + tall / 2 < 1.4, `{product.id}: incape intre polite`)
 			check(math.abs(at[1]) < 0.75 and math.abs(at[3]) < 0.65, `{product.id}: incape pe latime`)
@@ -634,7 +712,8 @@ function scenarios.rafturi()
 		if item.Name == "SlotAnchor" then
 			-- unele au fost deja atinse de NPC-uri, deci intre 9 si 12 produse, plus butonul
 			local count = #item:GetChildren()
-			check(count >= 10 and count <= 13, `raft cu {count} copii`)
+			local most = if item:GetAttribute("Display") == "table" then 9 else 13
+			check(count >= most - 3 and count <= most, `raft cu {count} copii`)
 			anchor = anchor or item
 		end
 	end
@@ -664,8 +743,8 @@ function scenarios.rafturi()
 	finish(world, "rafturi")
 end
 
-local function balance(rounds)
-	for _, map in { "colt", "super", "hiper" } do
+local function balance(rounds, only)
+	for _, map in if only then { only } else { "colt", "super", "hiper" } do
 		local wins = { shopkeeper = 0, thieves = 0 }
 		local reasons, length, reputation = {}, 0, 0
 		local caught, escapes = 0, 0
@@ -701,11 +780,13 @@ local function balance(rounds)
 end
 
 if process.args[1] == "balance" then
-	balance(tonumber(process.args[2]) or 10)
+	balance(tonumber(process.args[2]) or 10, process.args[3])
 elseif process.args[1] and scenarios[process.args[1]] then
 	scenarios[process.args[1]]()
 else
-	for _, name in { "client", "rafturi", "emoteuri", "solo_hot", "shopkeeper", "multi", "fara_salvari" } do
+	for _, name in
+		{ "client", "rafturi", "cabine", "emoteuri", "solo_hot", "shopkeeper", "multi", "fara_salvari" }
+	do
 		scenarios[name]()
 	end
 end

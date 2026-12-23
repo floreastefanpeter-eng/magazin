@@ -22,7 +22,15 @@ local function fill(anchor: BasePart)
 	local frame = anchor.CFrame * CFrame.new(0, -2.6, 0.3)
 	-- pe telefon mai putine bucati, ca sa mearga fluent
 	local perLevel = if UserInputService.TouchEnabled then 3 else 4
-	local items = ProductModels.fillShelf(anchor, product, frame, width, perLevel)
+	local display = anchor:GetAttribute("Display")
+	local items = ProductModels.fillShelf(
+		anchor,
+		product,
+		frame,
+		width,
+		perLevel,
+		if display == "table" then "table" else "shelf"
+	)
 	local function refresh()
 		local stock = anchor:GetAttribute("Stock")
 		local visible = if typeof(stock) == "number" then math.ceil(stock / full * #items) else #items

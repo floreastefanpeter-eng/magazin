@@ -31,6 +31,7 @@ local RESTOCK_SECONDS = 25
 
 local model: Model? = nil
 local currentLayout: Layout.Layout? = nil
+local curtains: { [number]: BasePart } = {}
 local gate: BasePart? = nil
 local anchors: { [number]: BasePart } = {}
 
@@ -43,7 +44,10 @@ local function buildSlot(parent: Instance, slot: Layout.Slot)
 	-- eticheta de pe raft: numele produsului, in culoarea lui
 	local color = rgb(product.color)
 	local tag = part(parent, "PriceTag", Vector3.new(4.2, 0.42, 0.08), Vector3.zero, color, nil)
-	tag.CFrame = frame * CFrame.new(0, LEVELS[2] - 0.12, -0.05)
+	local labelHeight = if slot.display == "table"
+		then ProductModels.TABLE_HEIGHT - 0.35
+		else LEVELS[2] - 0.12
+	tag.CFrame = frame * CFrame.new(0, labelHeight, -0.05)
 	decor(tag)
 	local name = if Config.Language == "ro" then product.ro else product.en
 	sign(tag, Enum.NormalId.Front, Strings.upper(name), color, Color3.new(1, 1, 1), 50)
@@ -56,6 +60,7 @@ local function buildSlot(parent: Instance, slot: Layout.Slot)
 	anchor.Transparency = 1
 	anchor:SetAttribute("Product", slot.productId)
 	anchor:SetAttribute("Width", slot.width)
+	anchor:SetAttribute("Display", slot.display)
 	anchor:SetAttribute("Stock", FULL_STOCK)
 	anchor:SetAttribute("Full", FULL_STOCK)
 	CollectionService:AddTag(anchor, "SlotAnchor")
@@ -71,50 +76,75 @@ local function buildSlot(parent: Instance, slot: Layout.Slot)
 	prompt.Parent = anchor
 end
 
-local function buildShelves(parent: Instance, layout: Layout.Layout)
-	local metal = Color3.fromRGB(225, 228, 232)
-	for number, r in layout.shelves do
-		local accent = Build.rainbow((number - 1) % layout.spec.rows + 1)
+local METAL = Color3.fromRGB(225, 228, 232)
+
+local function buildTable(parent: Instance, r: Layout.Rect, tint: Color3)
+	local top = ProductModels.TABLE_HEIGHT
+	local wood = Color3.fromRGB(196, 142, 88)
+	block(parent, "TableSkirt", r, 0, top - 0.3, tint, nil)
+	block(parent, "TableTop", r, top - 0.3, top, wood, Enum.Material.Wood)
+	-- treapta din mijloc, pentru randul din spate al fiecarei laturi
+	local middle = (r.x0 + r.x1) / 2
+	block(
+		parent,
+		"TableStep",
+		{ x0 = middle - 1.1, x1 = middle + 1.1, z0 = r.z0, z1 = r.z1 },
+		top,
+		top + 0.4,
+		wood,
+		Enum.Material.Wood
+	)
+end
+
+local function buildShelf(parent: Instance, r: Layout.Rect, tint: Color3, normal: Layout.Point?)
+	local alongZ = r.z1 - r.z0 > r.x1 - r.x0
+	-- spatele: la mijloc pentru rafturile cu doua fete, langa perete pentru celelalte
+	local back: Layout.Rect
+	if normal then
+		back = if normal.x > 0
+			then { x0 = r.x0, x1 = r.x0 + 0.3, z0 = r.z0, z1 = r.z1 }
+			else { x0 = r.x1 - 0.3, x1 = r.x1, z0 = r.z0, z1 = r.z1 }
+	elseif alongZ then
 		local middle = (r.x0 + r.x1) / 2
-		block(
-			parent,
-			"ShelfBack",
-			{ x0 = middle - 0.2, x1 = middle + 0.2, z0 = r.z0, z1 = r.z1 },
-			0,
-			SHELF_HEIGHT,
-			metal,
-			Enum.Material.Metal
-		)
-		block(parent, "ShelfTop", r, SHELF_HEIGHT - 0.25, SHELF_HEIGHT, accent, nil)
-		block(parent, "ShelfBase", r, 0, LEVELS[1], Color3.fromRGB(70, 74, 82), Enum.Material.Metal)
-		for index, level in LEVELS do
-			if index > 1 then
-				block(parent, "Shelf", r, level - 0.05, level + 0.1, metal, Enum.Material.Metal)
-			end
+		back = { x0 = middle - 0.2, x1 = middle + 0.2, z0 = r.z0, z1 = r.z1 }
+	else
+		local middle = (r.z0 + r.z1) / 2
+		back = { x0 = r.x0, x1 = r.x1, z0 = middle - 0.2, z1 = middle + 0.2 }
+	end
+	block(parent, "ShelfBack", back, 0, SHELF_HEIGHT, METAL, Enum.Material.Metal)
+	block(parent, "ShelfTop", r, SHELF_HEIGHT - 0.25, SHELF_HEIGHT, tint, nil)
+	block(parent, "ShelfBase", r, 0, LEVELS[1], Color3.fromRGB(70, 74, 82), Enum.Material.Metal)
+	for index, level in LEVELS do
+		if index > 1 then
+			block(parent, "Shelf", r, level - 0.05, level + 0.1, METAL, Enum.Material.Metal)
 		end
-		-- capetele randului
-		block(
-			parent,
-			"ShelfEnd",
+	end
+	local ends: { Layout.Rect } = if alongZ
+		then {
 			{ x0 = r.x0, x1 = r.x1, z0 = r.z0 - 0.15, z1 = r.z0 },
-			0,
-			SHELF_HEIGHT,
-			accent,
-			nil
-		)
-		block(
-			parent,
-			"ShelfEnd",
 			{ x0 = r.x0, x1 = r.x1, z0 = r.z1, z1 = r.z1 + 0.15 },
-			0,
-			SHELF_HEIGHT,
-			accent,
-			nil
-		)
-		-- corpul: opreste trecerea si vederea printre produse
-		local core = block(parent, "ShelfBody", r, 0, SHELF_HEIGHT, metal, nil)
-		core.Transparency = 1
-		core.CastShadow = false
+		}
+		else {
+			{ x0 = r.x0 - 0.15, x1 = r.x0, z0 = r.z0, z1 = r.z1 },
+			{ x0 = r.x1, x1 = r.x1 + 0.15, z0 = r.z0, z1 = r.z1 },
+		}
+	for _, side in ends do
+		block(parent, "ShelfEnd", side, 0, SHELF_HEIGHT, tint, nil)
+	end
+	-- corpul: opreste trecerea si vederea printre produse
+	local core = block(parent, "ShelfBody", r, 0, SHELF_HEIGHT, METAL, nil)
+	core.Transparency = 1
+	core.CastShadow = false
+end
+
+local function buildShelves(parent: Instance, layout: Layout.Layout)
+	for _, shelf in layout.shelves do
+		local tint = Build.rainbow(shelf.tint)
+		if shelf.display == "table" then
+			buildTable(parent, shelf.rect, tint)
+		else
+			buildShelf(parent, shelf.rect, tint, shelf.normal)
+		end
 	end
 	for _, r in layout.fridges do
 		local white = Color3.fromRGB(238, 242, 246)
@@ -223,6 +253,20 @@ local function buildShell(parent: Instance, layout: Layout.Layout)
 		Color3.fromRGB(245, 245, 245),
 		nil
 	)
+
+	-- peretii dinauntru: depozitul ajunge pana sus, cabinele nu
+	for _, r in layout.partitions do
+		local cabin = #layout.cabins > 0
+		block(
+			parent,
+			"Partition",
+			r,
+			0,
+			if cabin then 8 else WALL_HEIGHT,
+			if cabin then Color3.fromRGB(255, 226, 240) else wallColor,
+			nil
+		)
+	end
 
 	-- biroul
 	local dark = Color3.fromRGB(96, 104, 118)
@@ -412,6 +456,90 @@ local function buildRegisters(parent: Instance, layout: Layout.Layout)
 	end
 end
 
+-- Cabinele de proba: oglinda, preș si o perdea care se trage cand e cineva inauntru
+local function buildCabins(parent: Instance, layout: Layout.Layout)
+	for _, cabin in layout.cabins do
+		local r = cabin.rect
+		local tint = Build.rainbow(cabin.id * 2)
+		local mirror = block(
+			parent,
+			"Mirror",
+			{ x0 = r.x1 - 0.2, x1 = r.x1, z0 = r.z0 + 1.2, z1 = r.z1 - 1.2 },
+			0.8,
+			7,
+			Color3.fromRGB(200, 228, 245),
+			Enum.Material.Glass
+		)
+		mirror.Reflectance = 0.45
+		decor(mirror)
+		decor(
+			block(
+				parent,
+				"CabinRug",
+				{ x0 = r.x0 + 0.6, x1 = r.x1 - 0.6, z0 = r.z0 + 0.8, z1 = r.z1 - 0.8 },
+				0,
+				0.06,
+				tint,
+				nil
+			)
+		)
+		block(parent, "CabinTop", { x0 = r.x0, x1 = r.x0 + 0.5, z0 = r.z0, z1 = r.z1 }, 7.4, 8.6, tint, nil)
+		local plate = block(
+			parent,
+			"CabinSign",
+			{ x0 = r.x0 - 0.1, x1 = r.x0, z0 = r.z0 + 1, z1 = r.z1 - 1 },
+			7.5,
+			8.5,
+			tint,
+			nil
+		)
+		decor(plate)
+		sign(plate, Enum.NormalId.Left, text("sign_cabin", { index = cabin.id }), tint, Color3.new(1, 1, 1))
+		-- perdeaua stransa intr-o parte, mereu vizibila
+		decor(
+			block(
+				parent,
+				"CurtainFold",
+				{ x0 = r.x0, x1 = r.x0 + 0.5, z0 = r.z0, z1 = r.z0 + 0.7 },
+				0.3,
+				7.4,
+				tint,
+				Enum.Material.Fabric
+			)
+		)
+		local curtain = block(
+			parent,
+			"Curtain",
+			{ x0 = r.x0 + 0.1, x1 = r.x0 + 0.4, z0 = r.z0, z1 = r.z1 },
+			0.3,
+			7.4,
+			tint,
+			Enum.Material.Fabric
+		)
+		decor(curtain)
+		curtain.Transparency = 1
+		curtains[cabin.id] = curtain
+
+		local anchor = part(
+			parent,
+			"CabinAnchor",
+			Vector3.one * 0.4,
+			Vector3.new(cabin.inside.x - 1.5, 3, cabin.inside.z),
+			Color3.new(),
+			nil
+		)
+		decor(anchor)
+		anchor.Transparency = 1
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.KeyboardKeyCode = Enum.KeyCode.E
+		prompt.MaxActivationDistance = 7
+		prompt.RequiresLineOfSight = false
+		prompt:SetAttribute("Cabin", cabin.id)
+		CollectionService:AddTag(prompt, "CabinPrompt")
+		prompt.Parent = anchor
+	end
+end
+
 local function buildCeilingDetails(parent: Instance, layout: Layout.Layout)
 	local columns = math.max(2, math.floor(layout.width / 17))
 	local rows = math.max(2, math.floor(layout.depth / 17))
@@ -449,6 +577,17 @@ local function buildCeilingDetails(parent: Instance, layout: Layout.Layout)
 		{ at = Vector3.new(1.5, 12.5, d - 4), look = Vector3.new(w * 0.65, 0, d * 0.55) },
 		{ at = Vector3.new(w - 1.5, 12.5, d - 4), look = Vector3.new(w * 0.4, 0, d * 0.75) },
 	}
+	if w > 90 then
+		-- magazinele late au nevoie de ochi si in aripa din dreapta
+		table.insert(
+			cameras,
+			{ at = Vector3.new(w * 0.58, 12.5, 26), look = Vector3.new(w * 0.86, 0, d * 0.52) }
+		)
+		table.insert(
+			cameras,
+			{ at = Vector3.new(w * 0.58, 12.5, d - 6), look = Vector3.new(w * 0.86, 0, d * 0.68) }
+		)
+	end
 	for index, camera in cameras do
 		local box =
 			part(parent, "Cctv", Vector3.new(0.7, 0.7, 1.3), camera.at, Color3.fromRGB(35, 37, 42), nil)
@@ -578,6 +717,9 @@ local function buildFittings(parent: Instance, layout: Layout.Layout, accent: Co
 	for index = 1, count do
 		local z = (index - 0.5) * depth / count
 		for side = 0, 1 do
+			if side == 1 and Layout.byCabins(layout, z, 4) then
+				continue -- acolo sunt cabinele
+			end
 			local yellow = (index + side) % 2 == 0
 			local background = if yellow then Color3.fromRGB(255, 212, 0) else Color3.fromRGB(252, 250, 243)
 			local poster = part(
@@ -612,6 +754,7 @@ function Store.build(layout: Layout.Layout): Model
 	end
 	buildRegisters(root, layout)
 	buildFittings(root, layout, accent)
+	buildCabins(root, layout)
 	buildCeilingDetails(root, layout)
 	Decor.store(root, layout)
 	root.Parent = workspace
@@ -628,6 +771,7 @@ function Store.destroy()
 	currentLayout = nil
 	gate = nil
 	table.clear(anchors)
+	table.clear(curtains)
 end
 
 function Store.model(): Model?
@@ -653,6 +797,15 @@ function Store.openOffice()
 	if gate then
 		gate:Destroy()
 		gate = nil
+	end
+end
+
+-- Perdeaua trasa opreste si vederea, si taserul
+function Store.setCurtain(cabinId: number, closed: boolean)
+	local curtain = curtains[cabinId]
+	if curtain then
+		curtain.Transparency = if closed then 0 else 1
+		curtain.CanQuery = closed
 	end
 end
 

@@ -8,30 +8,44 @@ local Products = require("./Products")
 
 export type Point = { x: number, z: number }
 export type Rect = { x0: number, z0: number, x1: number, z1: number }
+-- Zona pe care o aude shopkeeper-ul: "Aisle 2", "Toys", "Storage"...
+export type Zone = { id: string, number: number? }
+export type Display = "shelf" | "fridge" | "table"
 export type Slot = {
 	id: number,
 	productId: string,
-	cold: boolean,
+	display: Display,
+	zone: Zone,
 	face: Point, -- mijlocul fetei raftului
 	normal: Point, -- incotro se uita raftul
 	stand: Point, -- unde sta clientul
 	width: number,
 }
+-- normal exista doar la rafturile lipite de perete
+export type Shelf = { rect: Rect, display: Display, tint: number, normal: Point? }
 export type Register = { id: number, counter: Rect, pay: Point }
+export type Cabin = { id: number, rect: Rect, inside: Point, front: Point }
+export type Sign = { at: Point, zone: Zone, tint: number }
+export type Runner = { rect: Rect, tint: number }
+export type PropKind = "teddy" | "arcade" | "mannequin" | "crate" | "cat" | "raccoon" | "oven"
+export type Prop = { kind: PropKind, rect: Rect, solid: boolean }
 export type Layout = {
 	spec: Maps.MapSpec,
 	width: number,
 	depth: number,
-	shelves: { Rect },
+	shelves: { Shelf },
 	fridges: { Rect },
 	walls: { Rect },
+	partitions: { Rect }, -- peretii dinauntru: depozitul, cabinele
 	obstacles: { Rect },
 	slots: { Slot },
 	registers: { Register },
+	cabins: { Cabin },
 	endcaps: { Rect }, -- podiumurile de la capatul rafturilor
 	attractions: { Rect }, -- coltul de joaca de langa intrare
-	aisles: { number },
-	blockStarts: { number },
+	props: { Prop },
+	signs: { Sign },
+	runners: { Runner },
 	exit: Point,
 	entrance: Point,
 	outsideExit: Point,
@@ -47,8 +61,9 @@ local AISLE = 11
 local SHELF = 4
 local SEGMENT = 8
 local CORRIDOR = 11
-local SHELVES_START = 31
+local SHELVES_START = 31 -- pana aici, toate magazinele au la fel: usi, case, coltul de joaca
 local STAND = 2.6
+local WALL_SHELF = 2.5
 local FRIDGE_DEPTH = 3
 local DOOR_HALF = 4
 local OFFICE_DOOR_HALF = 3
@@ -56,14 +71,13 @@ local OFFICE_DEPTH = 14
 local CLEARANCE = 1.4
 local ENDCAP = 2.6
 local ATTRACTION = 5
+local MAX_ATTRACTIONS = 5
 
 local Layout = {
 	DOOR_HALF = DOOR_HALF,
 	OFFICE_DOOR_HALF = OFFICE_DOOR_HALF,
-	OUTSIDE_Z = -8,
-	-- NPC-urile dispar si apar in afara, nu in fata camerei
+	OUTSIDE_Z = -8, -- NPC-urile dispar si apar in afara, nu in fata camerei
 	SEGMENT = SEGMENT,
-	CORRIDOR = CORRIDOR,
 }
 
 local function rect(x0: number, z0: number, x1: number, z1: number): Rect
@@ -120,75 +134,353 @@ function Layout.shuffle<T>(items: { T }, rng: Rng): { T }
 	return copy
 end
 
-function Layout.build(spec: Maps.MapSpec, rng: Rng): Layout
-	local width = spec.rows * SHELF + (spec.rows + 1) * AISLE
-	local depth = SHELVES_START + spec.blocks * (spec.segments * SEGMENT + CORRIDOR)
+-- Ce umple un plan. Planul pune rafturi si puncte de trecere; restul e comun.
+type Draft = {
+	width: number,
+	depth: number,
+	shelves: { Shelf },
+	fridges: { Rect },
+	partitions: { Rect },
+	cabins: { Cabin },
+	endcaps: { Rect },
+	props: { Prop },
+	signs: { Sign },
+	runners: { Runner },
+	nodes: { Point },
+	addSlot: (section: Products.Section, display: Display, zone: Zone, face: Point, normal: Point) -> (),
+}
 
-	local dry: { string }, cold: { string } = {}, {}
-	for _, product in Products.list do
-		table.insert(if product.cold then cold else dry, product.id)
+-- Raft cu doua fete, pe adancime (clientii stau la stanga si la dreapta lui)
+local function shelfZ(
+	draft: Draft,
+	x: number,
+	z: number,
+	segments: number,
+	section: Products.Section,
+	tint: number,
+	left: Zone,
+	right: Zone
+)
+	table.insert(draft.shelves, {
+		rect = rect(x, z, x + SHELF, z + segments * SEGMENT),
+		display = "shelf" :: Display,
+		tint = tint,
+	})
+	for segment = 1, segments do
+		local middle = z + (segment - 0.5) * SEGMENT
+		draft.addSlot(section, "shelf", left, { x = x, z = middle }, { x = -1, z = 0 })
+		draft.addSlot(section, "shelf", right, { x = x + SHELF, z = middle }, { x = 1, z = 0 })
 	end
-	dry = Layout.shuffle(dry, rng)
-	cold = Layout.shuffle(cold, rng)
+end
 
-	local shelves: { Rect }, fridges: { Rect }, walls: { Rect } = {}, {}, {}
-	local slots: { Slot } = {}
-	local registers: { Register } = {}
-	local aisles: { number }, blockStarts: { number } = {}, {}
-	local endcaps: { Rect }, attractions: { Rect } = {}, {}
-	local dryIndex, coldIndex = 0, 0
+-- Raft cu doua fete, de-a latul magazinului
+local function shelfX(
+	draft: Draft,
+	x: number,
+	z: number,
+	segments: number,
+	section: Products.Section,
+	tint: number,
+	zone: Zone
+)
+	table.insert(draft.shelves, {
+		rect = rect(x, z, x + segments * SEGMENT, z + SHELF),
+		display = "shelf" :: Display,
+		tint = tint,
+	})
+	for segment = 1, segments do
+		local middle = x + (segment - 0.5) * SEGMENT
+		draft.addSlot(section, "shelf", zone, { x = middle, z = z }, { x = 0, z = -1 })
+		draft.addSlot(section, "shelf", zone, { x = middle, z = z + SHELF }, { x = 0, z = 1 })
+	end
+end
 
-	local function addSlot(isCold: boolean, face: Point, normal: Point, slotWidth: number)
-		local productId: string
-		if isCold then
-			coldIndex += 1
-			productId = cold[(coldIndex - 1) % #cold + 1]
-		else
-			dryIndex += 1
-			productId = dry[(dryIndex - 1) % #dry + 1]
+-- Raft lipit de peretele din stanga (side = 1) sau din dreapta (side = -1)
+local function wallShelf(
+	draft: Draft,
+	side: number,
+	z: number,
+	segments: number,
+	section: Products.Section,
+	tint: number,
+	zone: Zone
+)
+	local x0 = if side > 0 then 0 else draft.width - WALL_SHELF
+	table.insert(draft.shelves, {
+		rect = rect(x0, z, x0 + WALL_SHELF, z + segments * SEGMENT),
+		display = "shelf" :: Display,
+		tint = tint,
+		normal = { x = side, z = 0 },
+	})
+	for segment = 1, segments do
+		local face = { x = if side > 0 then WALL_SHELF else x0, z = z + (segment - 0.5) * SEGMENT }
+		draft.addSlot(section, "shelf", zone, face, { x = side, z = 0 })
+	end
+end
+
+-- Masa joasa, ca la piata, cu produse pe ambele laturi
+local function standTable(
+	draft: Draft,
+	x: number,
+	z: number,
+	section: Products.Section,
+	tint: number,
+	zone: Zone
+)
+	table.insert(draft.shelves, {
+		rect = rect(x, z, x + 4.5, z + SEGMENT),
+		display = "table" :: Display,
+		tint = tint,
+	})
+	draft.addSlot(section, "table", zone, { x = x, z = z + SEGMENT / 2 }, { x = -1, z = 0 })
+	draft.addSlot(section, "table", zone, { x = x + 4.5, z = z + SEGMENT / 2 }, { x = 1, z = 0 })
+end
+
+local function endcap(draft: Draft, x: number, z: number)
+	table.insert(draft.endcaps, rect(x + 0.7, z - ENDCAP - 0.2, x + SHELF - 0.7, z - 0.2))
+end
+
+local function prop(draft: Draft, kind: PropKind, area: Rect, solid: boolean)
+	table.insert(draft.props, { kind = kind, rect = area, solid = solid })
+end
+
+-- Puncte de trecere la fiecare intersectie; cele care pica in rafturi sunt scoase mai tarziu
+local function crossings(draft: Draft, xs: { number }, zs: { number })
+	for _, x in xs do
+		for _, z in zs do
+			table.insert(draft.nodes, { x = x, z = z })
 		end
-		table.insert(slots, {
-			id = #slots + 1,
-			productId = productId,
-			cold = isCold,
-			face = face,
-			normal = normal,
-			stand = { x = face.x + normal.x * STAND, z = face.z + normal.z * STAND },
-			width = slotWidth,
-		})
 	end
+end
 
-	for index = 1, spec.rows + 1 do
-		table.insert(aisles, (index - 1) * (AISLE + SHELF) + AISLE / 2)
-	end
-	for block = 1, spec.blocks do
-		local z0 = SHELVES_START + (block - 1) * (spec.segments * SEGMENT + CORRIDOR)
-		table.insert(blockStarts, z0)
-		for row = 1, spec.rows do
-			local x0 = row * AISLE + (row - 1) * SHELF
-			table.insert(shelves, rect(x0, z0, x0 + SHELF, z0 + spec.segments * SEGMENT))
-			table.insert(endcaps, rect(x0 + 0.7, z0 - ENDCAP - 0.2, x0 + SHELF - 0.7, z0 - 0.2))
-			for segment = 1, spec.segments do
-				local z = z0 + (segment - 0.5) * SEGMENT
-				addSlot(false, { x = x0, z = z }, { x = -1, z = 0 }, SEGMENT)
-				addSlot(false, { x = x0 + SHELF, z = z }, { x = 1, z = 0 }, SEGMENT)
-			end
-		end
-	end
-
-	-- Frigiderele pe peretele din spate, cu loc liber la usa biroului
-	local middle = width / 2
-	local x = 1
-	while x + SEGMENT <= width - 1 do
-		if x + SEGMENT <= middle - OFFICE_DOOR_HALF - 1 or x >= middle + OFFICE_DOOR_HALF + 1 then
-			table.insert(fridges, rect(x, depth - FRIDGE_DEPTH, x + SEGMENT, depth))
-			addSlot(true, { x = x + SEGMENT / 2, z = depth - FRIDGE_DEPTH }, { x = 0, z = -1 }, SEGMENT)
+-- Frigidere pe peretele din spate, cu loc liber la usa biroului
+local function backFridges(draft: Draft, from: number)
+	local middle = draft.width / 2
+	local x = from
+	while x + SEGMENT <= draft.width - 1 do
+		local beforeDoor = x + SEGMENT <= middle - OFFICE_DOOR_HALF - 1
+		local afterDoor = x >= middle + OFFICE_DOOR_HALF + 1
+		if beforeDoor or afterDoor then
+			local z = draft.depth - FRIDGE_DEPTH
+			table.insert(draft.fridges, rect(x, z, x + SEGMENT, draft.depth))
+			draft.addSlot(
+				"cold",
+				"fridge",
+				{ id = "fridge" },
+				{ x = x + SEGMENT / 2, z = z },
+				{ x = 0, z = -1 }
+			)
 			x += SEGMENT
 		else
 			x = if x < middle then middle + OFFICE_DOOR_HALF + 1 else x + 1
 		end
 	end
+end
 
+-- Culoarele clasice, unul langa altul
+local function groceryRows(draft: Draft, rows: number, segments: number, blocks: number)
+	local lanes: { number } = {}
+	for index = 1, rows + 1 do
+		table.insert(lanes, (index - 1) * (AISLE + SHELF) + AISLE / 2)
+	end
+	local corridors = { SHELVES_START - CORRIDOR / 2 }
+	for block = 1, blocks do
+		local z = SHELVES_START + (block - 1) * (segments * SEGMENT + CORRIDOR)
+		local finish = z + segments * SEGMENT
+		for row = 1, rows do
+			local x = row * AISLE + (row - 1) * SHELF
+			shelfZ(
+				draft,
+				x,
+				z,
+				segments,
+				"dry",
+				row,
+				{ id = "aisle", number = row },
+				{ id = "aisle", number = row + 1 }
+			)
+			endcap(draft, x, z)
+		end
+		for index, x in lanes do
+			table.insert(
+				draft.signs,
+				{ at = { x = x, z = z + 1 }, zone = { id = "aisle", number = index }, tint = index }
+			)
+			table.insert(draft.runners, { rect = rect(x - 4, z, x + 4, finish), tint = index })
+		end
+		table.insert(corridors, finish + CORRIDOR / 2 - 1.5)
+	end
+	crossings(draft, lanes, corridors)
+end
+
+local PLANS: { [Maps.Plan]: { width: number, depth: number, fill: (draft: Draft) -> () } } = {
+	-- Magazin de cartier: rafturi puse care cum, colturi oarbe si un depozit in spate
+	corner = {
+		width = 46,
+		depth = 74,
+		fill = function(draft)
+			local first: Zone, second: Zone, third: Zone =
+				{ id = "aisle", number = 1 }, { id = "aisle", number = 2 }, { id = "aisle", number = 3 }
+			local storage: Zone = { id = "storage" }
+			wallShelf(draft, 1, 31, 3, "dry", 1, first)
+			shelfX(draft, 9, 33, 2, "dry", 2, second)
+			shelfX(draft, 10, 46, 2, "dry", 4, second)
+			shelfZ(draft, 31, 32, 2, "dry", 5, second, third)
+			shelfZ(draft, 31, 54, 1, "bakery", 7, second, third)
+			wallShelf(draft, -1, 31, 3, "dry", 3, third)
+			wallShelf(draft, 1, 62, 1, "dry", 6, storage)
+			endcap(draft, 31, 32)
+			backFridges(draft, 27)
+
+			-- depozitul: fara camera de supraveghere, cu lazi inalte dupa care te poti ascunde
+			table.insert(draft.partitions, rect(0, 59.5, 6, 60.5))
+			table.insert(draft.partitions, rect(11.5, 59.5, 18, 60.5))
+			table.insert(draft.partitions, rect(17, 60.5, 18, 74))
+			prop(draft, "crate", rect(12.5, 61.5, 16, 65), true)
+			prop(draft, "crate", rect(12, 69.5, 16, 73), true)
+
+			table.insert(draft.signs, { at = { x = 6, z = 31 }, zone = first, tint = 1 })
+			table.insert(draft.signs, { at = { x = 18, z = 41.5 }, zone = second, tint = 4 })
+			table.insert(draft.signs, { at = { x = 39.2, z = 31 }, zone = third, tint = 5 })
+			table.insert(draft.signs, { at = { x = 8.7, z = 58.8 }, zone = storage, tint = 6 })
+			table.insert(draft.runners, { rect = rect(3, 38.5, 30, 45), tint = 4 })
+			table.insert(draft.runners, { rect = rect(35.5, 31, 43, 63), tint = 5 })
+			crossings(draft, { 5.75, 17, 28.3, 39.2 }, { 25.5, 29.6, 41.5, 52, 55.5, 66, 68 })
+			crossings(draft, { 8.75 }, { 55.5, 60, 64, 67.4 })
+		end,
+	},
+
+	-- Supermarketul clasic, plus o piata de fructe si o brutarie in dreapta
+	market = {
+		width = 95,
+		depth = 101,
+		fill = function(draft)
+			local produce: Zone, bakery: Zone = { id = "produce" }, { id = "bakery" }
+			groceryRows(draft, 4, 3, 2)
+			for index, z in { 33, 45, 57 } do
+				standTable(draft, 75, z, "produce", index * 2, produce)
+				standTable(draft, 86, z, "produce", index * 2 + 1, produce)
+			end
+			standTable(draft, 75.5, 73, "bakery", 2, bakery)
+			standTable(draft, 75.5, 84, "bakery", 7, bakery)
+			wallShelf(draft, -1, 70, 2, "bakery", 2, bakery)
+			prop(draft, "oven", rect(91.5, 87, 95, 93), true)
+			prop(draft, "raccoon", rect(66, 24.4, 69, 27.4), true)
+			backFridges(draft, 1)
+			table.insert(draft.signs, { at = { x = 82.7, z = 32 }, zone = produce, tint = 4 })
+			table.insert(draft.signs, { at = { x = 85.5, z = 71 }, zone = bakery, tint = 2 })
+			table.insert(draft.runners, { rect = rect(72.5, 31, 94.5, 66.5), tint = 4 })
+			table.insert(draft.runners, { rect = rect(72.5, 69, 91.5, 94), tint = 2 })
+			crossings(draft, { 67.5, 82.75, 92.8, 86.5 }, { 22, 29.5, 43, 55, 68, 82.5, 95 })
+		end,
+	},
+
+	-- Hipermarket: alimente in stanga, raioane mari in dreapta, cabine de proba
+	mega = {
+		width = 125,
+		depth = 117,
+		fill = function(draft)
+			local toys: Zone, tech: Zone, clothes: Zone = { id = "toys" }, { id = "tech" }, { id = "clothes" }
+			groceryRows(draft, 4, 4, 2)
+
+			shelfX(draft, 78, 34, 3, "toys", 7, toys)
+			shelfX(draft, 78, 47, 3, "toys", 3, toys)
+			wallShelf(draft, -1, 32, 3, "toys", 2, toys)
+			prop(draft, "teddy", rect(108.5, 38.5, 115.5, 45.5), true)
+
+			shelfX(draft, 78, 60, 2, "tech", 6, tech)
+			shelfX(draft, 78, 72, 2, "tech", 5, tech)
+			wallShelf(draft, -1, 60, 2, "tech", 6, tech)
+			prop(draft, "arcade", rect(102, 64, 105, 67), true)
+			prop(draft, "arcade", rect(108, 64, 111, 67), true)
+
+			for index, x in { 78, 89 } do
+				standTable(draft, x, 85, "clothes", index * 2, clothes)
+				standTable(draft, x, 98, "clothes", index * 2 + 1, clothes)
+			end
+			prop(draft, "mannequin", rect(101, 86, 103, 88), true)
+			prop(draft, "mannequin", rect(101, 102, 103, 104), true)
+
+			for index = 1, 3 do
+				local z = 84 + (index - 1) * 7
+				table.insert(draft.partitions, rect(118.5, z - 0.2, 125, z + 0.2))
+				table.insert(draft.cabins, {
+					id = index,
+					rect = rect(118.5, z + 0.2, 125, z + 6.8),
+					inside = { x = 122.2, z = z + 3.5 },
+					front = { x = 114.5, z = z + 3.5 },
+				})
+			end
+			table.insert(draft.partitions, rect(118.5, 104.8, 125, 105.2))
+			backFridges(draft, 1)
+
+			table.insert(draft.signs, { at = { x = 90, z = 32.5 }, zone = toys, tint = 7 })
+			table.insert(draft.signs, { at = { x = 90, z = 58.5 }, zone = tech, tint = 6 })
+			table.insert(draft.signs, { at = { x = 88, z = 83 }, zone = clothes, tint = 3 })
+			table.insert(draft.runners, { rect = rect(73, 31, 124, 56.5), tint = 7 })
+			table.insert(draft.runners, { rect = rect(73, 58, 124, 79), tint = 6 })
+			table.insert(draft.runners, { rect = rect(73, 82, 118, 108.5), tint = 3 })
+			crossings(
+				draft,
+				{ 67.5, 74.5, 85.7, 98, 106, 118 },
+				{ 25.5, 30, 42.5, 55.5, 68, 81, 95.5, 109.5 }
+			)
+			for _, cabin in draft.cabins do
+				table.insert(draft.nodes, cabin.front)
+				table.insert(draft.nodes, cabin.inside)
+			end
+		end,
+	},
+}
+
+function Layout.build(spec: Maps.MapSpec, rng: Rng): Layout
+	local plan = PLANS[spec.plan]
+	local width, depth = plan.width, plan.depth
+
+	-- fiecare raion isi amesteca produsele la inceputul rundei
+	local pools: { [string]: { string } } = {}
+	for _, product in Products.list do
+		local pool = pools[product.section] or {}
+		pools[product.section] = pool
+		table.insert(pool, product.id)
+	end
+	local used: { [string]: number } = {}
+	for section, pool in pools do
+		pools[section] = Layout.shuffle(pool, rng)
+		used[section] = 0
+	end
+
+	local slots: { Slot } = {}
+	local draft: Draft = {
+		width = width,
+		depth = depth,
+		shelves = {},
+		fridges = {},
+		partitions = {},
+		cabins = {},
+		endcaps = {},
+		props = {},
+		signs = {},
+		runners = {},
+		nodes = {},
+		addSlot = function(section, display, zone, face, normal)
+			used[section] += 1
+			local pool = pools[section]
+			table.insert(slots, {
+				id = #slots + 1,
+				productId = pool[(used[section] - 1) % #pool + 1],
+				display = display,
+				zone = zone,
+				face = face,
+				normal = normal,
+				stand = { x = face.x + normal.x * STAND, z = face.z + normal.z * STAND },
+				width = SEGMENT,
+			})
+		end,
+	}
+	plan.fill(draft)
+
+	local registers: { Register } = {}
 	for index = 1, spec.registers do
 		local x0 = 5 + (index - 1) * 9
 		table.insert(registers, {
@@ -198,17 +490,19 @@ function Layout.build(spec: Maps.MapSpec, rng: Rng): Layout
 		})
 	end
 
-	-- atractiile incap intre ultima casa si intrare; pe harta mica e loc de una singura
+	-- atractiile incap intre ultima casa si intrare
+	local attractions: { Rect } = {}
 	local free0, free1 = 5 + (spec.registers - 1) * 9 + 3 + 8, width - 13
-	local fits = math.max(1, math.floor((free1 - free0 + 2) / (ATTRACTION + 2)))
+	local fits = math.clamp(math.floor((free1 - free0 + 2) / (ATTRACTION + 2)), 1, MAX_ATTRACTIONS)
 	local gap = (free1 - free0 - fits * ATTRACTION) / (fits + 1)
 	for index = 1, fits do
 		local x0 = free0 + index * gap + (index - 1) * ATTRACTION
 		table.insert(attractions, rect(x0, 2.2, x0 + ATTRACTION, 2.2 + ATTRACTION))
 	end
 
+	local middle = width / 2
 	local exit, entrance = { x = 8, z = 4 }, { x = width - 8, z = 4 }
-	walls = {
+	local walls = {
 		rect(-1, -1, exit.x - DOOR_HALF, 0),
 		rect(exit.x + DOOR_HALF, -1, entrance.x - DOOR_HALF, 0),
 		rect(entrance.x + DOOR_HALF, -1, width + 1, 0),
@@ -219,29 +513,40 @@ function Layout.build(spec: Maps.MapSpec, rng: Rng): Layout
 	}
 
 	local obstacles: { Rect } = {}
-	for _, group in { shelves, fridges, walls, endcaps, attractions } do
+	for _, group in { draft.fridges, walls, draft.partitions, draft.endcaps, attractions } do
 		for _, item in group do
 			table.insert(obstacles, item)
 		end
 	end
+	for _, shelf in draft.shelves do
+		table.insert(obstacles, shelf.rect)
+	end
 	for _, register in registers do
 		table.insert(obstacles, register.counter)
+	end
+	for _, item in draft.props do
+		if item.solid then
+			table.insert(obstacles, item.rect)
+		end
 	end
 
 	local layout: Layout = {
 		spec = spec,
 		width = width,
 		depth = depth,
-		shelves = shelves,
-		fridges = fridges,
+		shelves = draft.shelves,
+		fridges = draft.fridges,
 		walls = walls,
+		partitions = draft.partitions,
 		obstacles = obstacles,
 		slots = slots,
 		registers = registers,
-		endcaps = endcaps,
+		cabins = draft.cabins,
+		endcaps = draft.endcaps,
 		attractions = attractions,
-		aisles = aisles,
-		blockStarts = blockStarts,
+		props = draft.props,
+		signs = draft.signs,
+		runners = draft.runners,
 		exit = exit,
 		entrance = entrance,
 		outsideExit = { x = exit.x, z = Layout.OUTSIDE_Z },
@@ -252,30 +557,33 @@ function Layout.build(spec: Maps.MapSpec, rng: Rng): Layout
 		links = {},
 	}
 
-	-- Noduri: gura fiecarui culoar la fiecare coridor, casele, usile
-	local nodes = layout.nodes
-	local corridors = { SHELVES_START - CORRIDOR / 2 }
-	for _, z0 in blockStarts do
-		table.insert(corridors, z0 + spec.segments * SEGMENT + CORRIDOR / 2 - 1.5)
+	local wanted = draft.nodes
+	for _, register in registers do
+		table.insert(wanted, { x = register.pay.x, z = 22 })
+		table.insert(wanted, register.pay)
+		table.insert(wanted, { x = register.pay.x, z = 8 })
 	end
-	for _, z in corridors do
-		for _, laneX in aisles do
-			table.insert(nodes, { x = laneX, z = z })
+	for _, point in
+		{
+			exit,
+			entrance,
+			{ x = entrance.x, z = 16 },
+			{ x = entrance.x, z = 25.5 },
+			layout.outsideExit,
+			layout.outsideEntrance,
+			layout.officeDoor,
+			{ x = middle, z = depth + 5 },
+		}
+	do
+		table.insert(wanted, point)
+	end
+	-- un punct bun are loc de trecere in jur (altfel e in raft sau prea lipit de el)
+	local nodes = layout.nodes
+	for _, point in wanted do
+		if Layout.isClear(layout, point, point) then
+			table.insert(nodes, point)
 		end
 	end
-	for _, register in registers do
-		table.insert(nodes, { x = register.pay.x, z = 22 })
-		table.insert(nodes, register.pay)
-		table.insert(nodes, { x = register.pay.x, z = 8 })
-	end
-	table.insert(nodes, exit)
-	table.insert(nodes, entrance)
-	table.insert(nodes, { x = entrance.x, z = 16 })
-	table.insert(nodes, layout.outsideExit)
-	table.insert(nodes, layout.outsideEntrance)
-	table.insert(nodes, layout.officeDoor)
-	table.insert(nodes, { x = middle, z = depth + 5 })
-
 	for i, a in nodes do
 		layout.links[i] = {}
 		for j, b in nodes do
@@ -377,19 +685,14 @@ function Layout.route(layout: Layout, from: Point, to: Point, rng: Rng?): { Poin
 	return path
 end
 
--- Numarul culoarului de langa un raft (0 = frigiderele din spate)
-function Layout.aisleOf(layout: Layout, slot: Slot): number
-	if slot.cold then
-		return 0
-	end
-	local best, bestDistance = 0, math.huge
-	for index, x in layout.aisles do
-		local d = math.abs(x - slot.stand.x)
-		if d < bestDistance then
-			best, bestDistance = index, d
+-- E bucata asta din peretele drept ocupata de cabine?
+function Layout.byCabins(layout: Layout, z: number, margin: number): boolean
+	for _, cabin in layout.cabins do
+		if z > cabin.rect.z0 - margin and z < cabin.rect.z1 + margin then
+			return true
 		end
 	end
-	return best
+	return false
 end
 
 function Layout.contains(r: Rect, point: Point): boolean

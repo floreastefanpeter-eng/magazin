@@ -263,6 +263,232 @@ local function fruitFace(parent: Instance, at: Vector3, facing: Vector3, size: n
 	Build.smile(parent, frame * CFrame.new(0, 0, -0.26), size * 0.75)
 end
 
+-- Obiectele care dau personalitate fiecarui magazin -----------------------
+
+local function cat(parent: Instance, at: Vector3)
+	local fur, light = Color3.fromRGB(255, 160, 70), Color3.fromRGB(255, 236, 210)
+	egg(parent, "Cat", CFrame.new(at + Vector3.new(0, 0.55, 0)), Vector3.new(1.1, 1, 1.9), fur)
+	egg(parent, "Cat", CFrame.new(at + Vector3.new(0, 1.15, -0.85)), Vector3.new(1.05, 0.95, 0.95), fur)
+	for side = -1, 1, 2 do
+		local ear = part(
+			parent,
+			"CatEar",
+			Vector3.new(0.12, 0.42, 0.4),
+			at + Vector3.new(side * 0.32, 1.7, -0.8),
+			fur,
+			nil
+		)
+		ear.Shape = Enum.PartType.Wedge
+		soft(ear)
+		egg(
+			parent,
+			"Cat",
+			CFrame.new(at + Vector3.new(side * 0.3, 0.2, -0.9)),
+			Vector3.new(0.36, 0.3, 0.6),
+			light
+		)
+	end
+	Build.smile(parent, CFrame.new(at + Vector3.new(0, 1.2, -1.3)), 0.72)
+	local tail = Instance.new("Model")
+	tail.Name = "CatTail"
+	tail.WorldPivot = CFrame.new(at + Vector3.new(0, 0.6, 0.9))
+	egg(
+		tail,
+		"Cat",
+		CFrame.new(at + Vector3.new(0.1, 1, 1.15)) * CFrame.Angles(math.rad(24), 0, 0),
+		Vector3.new(0.3, 1.3, 0.3),
+		fur
+	)
+	egg(tail, "Cat", CFrame.new(at + Vector3.new(0.1, 1.62, 1.4)), Vector3.new(0.34, 0.4, 0.34), light)
+	tail.Parent = parent
+	CollectionService:AddTag(tail, "Bob")
+end
+
+-- Sneaky, ratonul-mascota: masca de hot si coada in dungi
+local function raccoon(parent: Instance, at: Vector3, scale: number)
+	local grey, dark, light =
+		Color3.fromRGB(150, 156, 172), Color3.fromRGB(58, 60, 76), Color3.fromRGB(240, 240, 246)
+	local frame = CFrame.new(at) * CFrame.Angles(0, 0, 0)
+	local function bit(x: number, y: number, z: number, size: Vector3, color: Color3, tilt: number?)
+		egg(
+			parent,
+			"Raccoon",
+			frame * CFrame.new(x * scale, y * scale, z * scale) * CFrame.Angles(0, 0, math.rad(tilt or 0)),
+			size * scale,
+			color
+		)
+	end
+	bit(0, 1.3, 0, Vector3.new(1.7, 2, 1.4), grey)
+	bit(0, 1.2, -0.45, Vector3.new(1.1, 1.4, 0.8), light)
+	bit(0, 2.75, 0, Vector3.new(1.8, 1.45, 1.4), grey)
+	bit(0, 2.8, -0.42, Vector3.new(1.66, 0.6, 0.75), dark)
+	bit(0, 2.42, -0.6, Vector3.new(0.7, 0.5, 0.5), light)
+	bit(0, 2.5, -0.86, Vector3.new(0.22, 0.17, 0.14), Color3.fromRGB(30, 28, 36))
+	for side = -1, 1, 2 do
+		bit(side * 0.66, 3.42, 0, Vector3.new(0.5, 0.6, 0.3), grey)
+		bit(side * 0.66, 3.4, -0.1, Vector3.new(0.3, 0.4, 0.24), dark)
+		bit(side * 0.34, 2.82, -0.74, Vector3.new(0.28, 0.34, 0.16), WHITE)
+		bit(side * 0.32, 2.82, -0.82, Vector3.new(0.13, 0.18, 0.08), Color3.fromRGB(20, 20, 26))
+		bit(side * 0.45, 0.25, -0.2, Vector3.new(0.7, 0.5, 1), dark)
+		bit(side * 0.95, 1.6, -0.35, Vector3.new(0.45, 1, 0.45), grey, side * 24)
+	end
+	for ring = 0, 4 do
+		bit(
+			1 + ring * 0.24,
+			0.7 + ring * 0.42,
+			0.6,
+			Vector3.new(0.8, 0.62, 0.7),
+			if ring % 2 == 0 then grey else dark,
+			-30
+		)
+	end
+	-- tine prada in brate
+	ProductModels.place(parent, "gogoasa", frame * CFrame.new(0, 0.95 * scale, -1.05 * scale), scale * 0.8)
+end
+
+local function clouds(parent: Instance, layout: Layout.Layout)
+	for index = 1, math.floor(layout.width * layout.depth / 620) do
+		local x = (index * 41.3) % (layout.width - 14) + 7
+		local z = (index * 29.9) % (layout.depth - 16) + 8
+		local cloud = Instance.new("Model")
+		cloud.Name = "CloudPuff"
+		local at = Vector3.new(x, 12.2, z)
+		cloud.WorldPivot = CFrame.new(at)
+		for puff = -1, 1 do
+			local size = if puff == 0 then 3.4 else 2.3
+			egg(
+				cloud,
+				"Cloud",
+				CFrame.new(at + Vector3.new(puff * 1.5, if puff == 0 then 0.2 else -0.1, 0)),
+				Vector3.new(size, size * 0.62, size * 0.75),
+				WHITE
+			)
+		end
+		cloud.Parent = parent
+		CollectionService:AddTag(cloud, "Bob")
+	end
+end
+
+local PROPS: { [Layout.PropKind]: (parent: Instance, center: Vector3, r: Layout.Rect) -> () } = {
+	teddy = function(parent, center, r)
+		tube(parent, "Podium", center, r.x1 - r.x0, 0.6, rainbow(7))
+		ProductModels.place(parent, "ursulet", CFrame.new(center + Vector3.new(0, 0.6, 0)), 6.4)
+		local core = Build.block(
+			parent,
+			"TeddyBody",
+			{ x0 = r.x0 + 1.2, x1 = r.x1 - 1.2, z0 = r.z0 + 1.2, z1 = r.z1 - 1.2 },
+			0,
+			8.5,
+			WHITE,
+			nil
+		)
+		core.Transparency = 1
+		core.CastShadow = false
+	end,
+	arcade = function(parent, center, r)
+		local color = rainbow(math.floor(center.X) % 7 + 1)
+		Build.block(parent, "Arcade", r, 0, 2.6, color, nil)
+		Build.block(
+			parent,
+			"Arcade",
+			{ x0 = r.x0, x1 = r.x1, z0 = r.z0 + 1.6, z1 = r.z1 },
+			2.6,
+			6.4,
+			color,
+			nil
+		)
+		Build.block(
+			parent,
+			"Arcade",
+			{ x0 = r.x0, x1 = r.x1, z0 = r.z0 + 0.7, z1 = r.z1 },
+			5.7,
+			6.6,
+			rainbow(3),
+			nil
+		)
+		local screen = Build.block(
+			parent,
+			"ArcadeScreen",
+			{ x0 = r.x0 + 0.35, x1 = r.x1 - 0.35, z0 = r.z0 + 1.5, z1 = r.z0 + 1.62 },
+			3.3,
+			5.5,
+			Color3.fromRGB(80, 230, 200),
+			Enum.Material.Neon
+		)
+		soft(screen)
+		Build.smile(parent, CFrame.new(center.X, 4.4, r.z0 + 1.45), 1.5)
+		egg(parent, "ArcadeStick", CFrame.new(center.X - 0.6, 3, r.z0 + 0.8), Vector3.one * 0.45, rainbow(1))
+		egg(
+			parent,
+			"ArcadeButton",
+			CFrame.new(center.X + 0.4, 2.65, r.z0 + 0.8),
+			Vector3.new(0.4, 0.2, 0.4),
+			rainbow(4)
+		)
+		egg(
+			parent,
+			"ArcadeButton",
+			CFrame.new(center.X + 0.95, 2.65, r.z0 + 0.8),
+			Vector3.new(0.4, 0.2, 0.4),
+			rainbow(2)
+		)
+	end,
+	mannequin = function(parent, center)
+		-- alb si fara fata, ca sa nu fie luat drept client
+		local pale = Color3.fromRGB(245, 240, 235)
+		tube(parent, "MannequinBase", center, 2, 0.35, rainbow(5))
+		tube(parent, "Mannequin", center + Vector3.new(0, 0.35, 0), 0.25, 1.7, Color3.fromRGB(170, 175, 185))
+		egg(parent, "Mannequin", CFrame.new(center + Vector3.new(0, 5.35, 0)), Vector3.new(1, 1.2, 1), pale)
+		ProductModels.place(parent, "tricou", CFrame.new(center + Vector3.new(0, 1.9, 0)), 2.7)
+		ProductModels.place(parent, "ochelari", CFrame.new(center + Vector3.new(0, 4.62, -0.35)), 0.95)
+	end,
+	crate = function(parent, _, r)
+		local wood, frame = Color3.fromRGB(206, 154, 98), Color3.fromRGB(150, 100, 58)
+		for level = 0, 1 do
+			local y = level * 3
+			local shift = level * 0.25
+			local area = { x0 = r.x0 + shift, x1 = r.x1 - shift, z0 = r.z0 + shift, z1 = r.z1 - shift }
+			Build.block(parent, "Crate", area, y, y + 2.95, wood, Enum.Material.WoodPlanks)
+			for _, height in { y, y + 2.6 } do
+				local band =
+					{ x0 = area.x0 - 0.08, x1 = area.x1 + 0.08, z0 = area.z0 - 0.08, z1 = area.z1 + 0.08 }
+				soft(Build.block(parent, "CrateBand", band, height, height + 0.35, frame, Enum.Material.Wood))
+			end
+		end
+	end,
+	oven = function(parent, center, r)
+		Build.block(parent, "Oven", r, 0, 6.6, Color3.fromRGB(214, 96, 70), Enum.Material.Brick)
+		local mouth = Build.block(
+			parent,
+			"OvenFire",
+			{ x0 = r.x0 - 0.06, x1 = r.x0, z0 = r.z0 + 1.2, z1 = r.z1 - 1.2 },
+			2.4,
+			4.6,
+			Color3.fromRGB(255, 150, 40),
+			Enum.Material.Neon
+		)
+		soft(mouth)
+		sparkle(mouth, rainbow(2))
+		tube(parent, "Chimney", center + Vector3.new(0, 6.6, 0), 1.8, 7.4, Color3.fromRGB(170, 74, 56))
+		ProductModels.place(
+			parent,
+			"paine",
+			CFrame.new(r.x0 - 0.9, 2.2, center.Z) * CFrame.Angles(0, math.pi / 2, 0),
+			1.2
+		)
+	end,
+	cat = function(parent, center)
+		cat(parent, center)
+	end,
+	raccoon = function(parent, center)
+		raccoon(parent, center, 1)
+		local core =
+			part(parent, "RaccoonBody", Vector3.new(2, 4, 2), center + Vector3.new(0, 2, 0), WHITE, nil)
+		core.Transparency = 1
+		core.CastShadow = false
+	end,
+}
+
 function Decor.store(parent: Instance, layout: Layout.Layout)
 	local width, depth = layout.width, layout.depth
 	local middle = width / 2
@@ -286,73 +512,62 @@ function Decor.store(parent: Instance, layout: Layout.Layout)
 			end
 		end
 	end
-	for index, x in layout.aisles do
-		for _, z0 in layout.blockStarts do
-			local z1 = z0 + layout.spec.segments * Layout.SEGMENT
-			local color = rainbow(index)
+	for _, runner in layout.runners do
+		local r, color = runner.rect, rainbow(runner.tint)
+		soft(Build.block(parent, "Runner", r, 0, 0.03, pastel(color, 0.62), nil))
+		-- margine mai tare, ca la un covor
+		for _, edge in
+			{
+				{ x0 = r.x0, x1 = r.x0 + 0.35, z0 = r.z0, z1 = r.z1 },
+				{ x0 = r.x1 - 0.35, x1 = r.x1, z0 = r.z0, z1 = r.z1 },
+			}
+		do
+			soft(Build.block(parent, "RunnerEdge", edge, 0, 0.05, pastel(color, 0.2), nil))
+		end
+	end
+
+	-- semnul fiecarei zone si, deasupra lui, doua produse uriase din ce gasesti acolo
+	for _, sign in layout.signs do
+		local color = rainbow(sign.tint)
+		local number = sign.zone.number
+		local words = if number then tostring(number) else Strings.upper(text("zone_" .. sign.zone.id))
+		local wide = if number then 3 else 8
+		local plate = part(
+			parent,
+			"AisleSign",
+			Vector3.new(wide, 1.8, 0.3),
+			Vector3.new(sign.at.x, 9.4, sign.at.z),
+			color,
+			nil
+		)
+		soft(plate)
+		Build.sign(plate, Enum.NormalId.Front, words, color, WHITE)
+		Build.sign(plate, Enum.NormalId.Back, words, color, WHITE)
+		for _, side in { -1, 1 } do
+			local x = sign.at.x + side * (wide / 2 - 0.3)
 			soft(
-				Build.block(
+				part(
 					parent,
-					"Runner",
-					{ x0 = x - 4, x1 = x + 4, z0 = z0, z1 = z1 },
-					0,
-					0.03,
-					pastel(color, 0.55),
-					nil
-				)
-			)
-			soft(
-				Build.block(
-					parent,
-					"Runner",
-					{ x0 = x - 0.5, x1 = x + 0.5, z0 = z0, z1 = z1 },
-					0,
-					0.05,
-					pastel(color, 0.2),
+					"Thread",
+					Vector3.new(0.08, CEILING - 10.3, 0.08),
+					Vector3.new(x, (CEILING + 10.3) / 2, sign.at.z),
+					WHITE,
 					nil
 				)
 			)
 		end
-	end
-
-	-- deasupra fiecarui culoar: numarul si doua produse uriase, ca sa stii ce gasesti acolo
-	for index, x in layout.aisles do
-		for block, z0 in layout.blockStarts do
-			local color = rainbow(index)
-			local plate =
-				part(parent, "AisleSign", Vector3.new(3, 1.8, 0.3), Vector3.new(x, 9.4, z0 + 1), color, nil)
-			soft(plate)
-			Build.sign(plate, Enum.NormalId.Front, tostring(index), color, WHITE)
-			Build.sign(plate, Enum.NormalId.Back, tostring(index), color, WHITE)
-			local shown: { [string]: boolean } = {}
-			local count = 0
-			for _, slot in layout.slots do
-				local inBlock = slot.face.z >= z0
-					and slot.face.z <= z0 + layout.spec.segments * Layout.SEGMENT
-				if
-					count < 2
-					and inBlock
-					and not shown[slot.productId]
-					and Layout.aisleOf(layout, slot) == index
-				then
-					shown[slot.productId] = true
-					count += 1
-					local at = Vector3.new(x + (count - 1.5) * 3.1, 10.5, z0 + 1)
-					local giant = ProductModels.place(parent, slot.productId, CFrame.new(at), 1.9)
-					giant.Name = "Giant"
-					CollectionService:AddTag(giant, "Spin")
-				end
-			end
-			if block == 1 then
-				local rope = part(
-					parent,
-					"Thread",
-					Vector3.new(0.08, CEILING - 10.3, 0.08),
-					Vector3.new(x, (CEILING + 10.3) / 2, z0 + 1),
-					WHITE,
-					nil
-				)
-				soft(rope)
+		local shown: { [string]: boolean } = {}
+		local count = 0
+		for _, slot in layout.slots do
+			local here = slot.zone.id == sign.zone.id and slot.zone.number == number
+			local near = Layout.distance(slot.face, sign.at) < 45
+			if count < 2 and here and near and not shown[slot.productId] then
+				shown[slot.productId] = true
+				count += 1
+				local at = Vector3.new(sign.at.x + (count - 1.5) * 3.1, 10.5, sign.at.z)
+				local giant = ProductModels.place(parent, slot.productId, CFrame.new(at), 1.9)
+				giant.Name = "Giant"
+				CollectionService:AddTag(giant, "Spin")
 			end
 		end
 	end
@@ -371,6 +586,19 @@ function Decor.store(parent: Instance, layout: Layout.Layout)
 		local core = Build.block(parent, "PlayBody", r, 0, 2.4, WHITE, nil)
 		core.Transparency = 1
 		core.CastShadow = false
+	end
+
+	for _, item in layout.props do
+		local r = item.rect
+		local center = Vector3.new((r.x0 + r.x1) / 2, 0, (r.z0 + r.z1) / 2)
+		PROPS[item.kind](parent, center, r)
+	end
+	if layout.spec.plan == "corner" then
+		cat(parent, Vector3.new(6.5, 3.2, 18.4))
+	elseif layout.spec.plan == "market" then
+		raccoon(parent, Vector3.new(layout.entrance.x - 14, 0, -6), 1.5)
+	else
+		clouds(parent, layout)
 	end
 
 	-- stegulete peste coridoare si baloane la usi si la case
@@ -404,7 +632,9 @@ function Decor.store(parent: Instance, layout: Layout.Layout)
 	for index = 1, spots - 1 do
 		local z = index * depth / spots
 		fruitFace(parent, Vector3.new(0.2, 6.6, z), Vector3.xAxis, 3.4, rainbow(index))
-		fruitFace(parent, Vector3.new(width - 0.2, 6.6, z), -Vector3.xAxis, 3.4, rainbow(index + 3))
+		if not Layout.byCabins(layout, z, 3) then
+			fruitFace(parent, Vector3.new(width - 0.2, 6.6, z), -Vector3.xAxis, 3.4, rainbow(index + 3))
+		end
 	end
 
 	-- zidul din fata, pe dinauntru si pe dinafara: sir de fructe care fac cu ochiul

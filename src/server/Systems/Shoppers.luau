@@ -39,6 +39,7 @@ export type Shopper = {
 	busyUntil: number,
 	stunnedUntil: number,
 	nextTake: number,
+	nextChange: number, -- cand mai poate folosi cabina de proba
 	stunCount: number,
 	lastPosition: Vector3,
 	lastGood: number,
@@ -57,6 +58,7 @@ local Shoppers = {
 	changed = Signal.new() :: Signal.Signal<Shopper>, -- cos, lista
 	stashed = Signal.new() :: Signal.Signal<Shopper, string, Layout.Slot>, -- ce si de pe ce raft
 	gestured = Signal.new() :: Signal.Signal<Shopper>, -- s-a scotocit (furat SAU nevinovat)
+	redressed = Signal.new() :: Signal.Signal<Shopper>, -- a iesit din cabina cu alta tinuta
 	walkedOut = Signal.new() :: Signal.Signal<Shopper>,
 	lost = Signal.new() :: Signal.Signal<Shopper>, -- jucatorul a murit
 }
@@ -103,6 +105,7 @@ function Shoppers.spawn(options: SpawnOptions): Shopper
 		busyUntil = 0,
 		stunnedUntil = 0,
 		nextTake = 0,
+		nextChange = 0,
 		stunCount = 0,
 		lastPosition = root.Position,
 		lastGood = os.clock(),
@@ -213,7 +216,7 @@ local function refreshSpeed(shopper: Shopper)
 	end
 end
 
-local function pause(shopper: Shopper, seconds: number)
+function Shoppers.pause(shopper: Shopper, seconds: number)
 	shopper.busyUntil = os.clock() + seconds
 	refreshSpeed(shopper)
 end
@@ -248,7 +251,7 @@ function Shoppers.take(shopper: Shopper, slot: Layout.Slot): "ok" | "full" | "no
 	end
 	shopper.nextTake = now + Config.Shopper.TakeCooldown
 	shopper.pose.gesture("reach", 0.9)
-	pause(shopper, 0.7)
+	Shoppers.pause(shopper, 0.7)
 
 	local hand = shopper.model:FindFirstChild("LeftHand") :: BasePart
 	local item = ProductModels.handle(slot.productId, 0.5)
@@ -268,7 +271,7 @@ end
 function Shoppers.putBack(shopper: Shopper)
 	if Shoppers.canAct(shopper) and #shopper.basket > 0 then
 		shopper.pose.gesture("reach", 0.9)
-		pause(shopper, 0.7)
+		Shoppers.pause(shopper, 0.7)
 		removeFromBasket(shopper, #shopper.basket)
 		Shoppers.changed.fire(shopper)
 	end
@@ -278,7 +281,7 @@ end
 function Shoppers.fidget(shopper: Shopper)
 	if Shoppers.canAct(shopper) then
 		shopper.pose.gesture("stash", Config.Shopper.StashSeconds)
-		pause(shopper, Config.Shopper.StashSeconds)
+		Shoppers.pause(shopper, Config.Shopper.StashSeconds)
 		Shoppers.gestured.fire(shopper)
 	end
 end
@@ -330,7 +333,7 @@ function Shoppers.pay(shopper: Shopper): boolean
 	end
 	shopper.paid = true
 	shopper.pose.gesture("reach", 1.4)
-	pause(shopper, 1.6)
+	Shoppers.pause(shopper, 1.6)
 	while #shopper.basket > 0 do
 		removeFromBasket(shopper, #shopper.basket)
 	end
@@ -391,6 +394,24 @@ end
 function Shoppers.setSprint(shopper: Shopper, wants: boolean)
 	shopper.sprinting = wants and shopper.stamina > 0.5 and Shoppers.canAct(shopper)
 	refreshSpeed(shopper)
+end
+
+function Shoppers.changeOutfit(shopper: Shopper)
+	local outfit = nextOutfit()
+	if outfit.id == shopper.outfit.id then
+		outfit = nextOutfit()
+	end
+	shopper.outfit = outfit
+	Characters.redress(shopper.model, outfit)
+	Shoppers.redressed.fire(shopper)
+end
+
+function Shoppers.turn(shopper: Shopper, toward: Vector3)
+	local at = shopper.root.Position
+	local goal = Vector3.new(toward.X, at.Y, toward.Z)
+	if (goal - at).Magnitude > 0.1 then
+		shopper.model:PivotTo(CFrame.lookAt(at, goal))
+	end
 end
 
 function Shoppers.teleport(shopper: Shopper, position: Vector3)

@@ -15,6 +15,7 @@ local ShoppingList = require(ReplicatedStorage.Shared.ShoppingList)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Brains = require(script.Parent.Brains)
+local Cabins = require(script.Parent.Cabins)
 local GuardBot = require(script.Parent.GuardBot)
 local PlayerData = require(script.Parent.PlayerData)
 local Shopkeepers = require(script.Parent.Shopkeepers)
@@ -386,6 +387,7 @@ local function cleanUp()
 	Brains.clear()
 	Shoppers.clear()
 	Shopkeepers.reset()
+	Cabins.clear()
 	Store.destroy()
 	entries = {}
 	thievesTotal, thievesEscaped = 0, 0
@@ -498,6 +500,12 @@ function Round.init()
 		end
 		if shopper.player then
 			Net.toPlayer(shopper.player, "Toast", "toast_stashed", { product = "@" .. productId }, "good")
+		end
+	end)
+	Shoppers.redressed.connect(function(shopper)
+		local entry = entryOfShopper(shopper)
+		if entry then
+			entry.outfit = shopper.outfit -- pe scena apare cu ultima tinuta
 		end
 	end)
 	Shoppers.walkedOut.connect(escape)

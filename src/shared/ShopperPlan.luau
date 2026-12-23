@@ -7,6 +7,7 @@ export type Step =
 	{ kind: "browse", slot: Layout.Slot, look: number, take: boolean, putBack: boolean }
 	| { kind: "fidget" }
 	| { kind: "stash" }
+	| { kind: "change" } -- cabina de proba
 	| { kind: "pay" }
 	| { kind: "leave" }
 
@@ -28,6 +29,9 @@ function ShopperPlan.customer(layout: Layout.Layout, rng: Layout.Rng): { Step }
 			-- se scotocesc prin buzunare: acelasi gest ca la furat
 			table.insert(steps, { kind = "fidget" :: "fidget" })
 		end
+	end
+	if #layout.cabins > 0 and rng() < 0.3 then
+		table.insert(steps, math.floor(rng() * #steps) + 1, { kind = "change" :: "change" })
 	end
 	table.insert(steps, { kind = "pay" :: "pay" })
 	table.insert(steps, { kind = "leave" :: "leave" })
@@ -52,6 +56,9 @@ function ShopperPlan.thief(layout: Layout.Layout, wanted: { string }, rng: Layou
 			table.insert(steps, browse(options[math.floor(rng() * #options) + 1], true, false, rng))
 			table.insert(steps, { kind = "stash" :: "stash" })
 		end
+	end
+	if #layout.cabins > 0 and rng() < 0.45 then
+		table.insert(steps, { kind = "change" :: "change" })
 	end
 	if rng() < 0.35 then
 		table.insert(steps, { kind = "pay" :: "pay" })

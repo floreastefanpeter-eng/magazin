@@ -182,7 +182,10 @@ end
 local function giveBasket(model: Model)
 	local color = Color3.fromRGB(205, 50, 50)
 	local function side(size: Vector3, x: number, y: number, z: number)
-		attach(model, "LeftHand", size, CFrame.new(x, y, z), color)
+		local item = attach(model, "LeftHand", size, CFrame.new(x, y, z), color)
+		if item then
+			item.Name = "Basket" -- ramane cand se schimba tinuta
+		end
 	end
 	side(Vector3.new(1.3, 0.1, 1.9), 0, -1.35, 0)
 	side(Vector3.new(0.1, 0.8, 1.9), -0.65, -1, 0)
@@ -214,7 +217,7 @@ function Characters.create(
 		giveBasket(model)
 	end
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
-	humanoid.WalkSpeed = if withBasket then Config.Shopper.WalkSpeed else Config.Shopkeeper.WalkSpeed
+	humanoid.WalkSpeed = Config.Shopper.WalkSpeed
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
 	local height = humanoid.HipHeight + root.Size.Y / 2
 	local flat = Vector3.new(lookAt.X, position.Y, lookAt.Z)
@@ -224,6 +227,16 @@ function Characters.create(
 		else CFrame.new(at)
 	model:PivotTo(facing)
 	return model
+end
+
+-- Schimba tinuta pe loc: parul, palaria si restul pleaca, cosul ramane
+function Characters.redress(model: Model, outfit: Outfits.Outfit)
+	for _, item in model:GetChildren() do
+		if item.Name == "Extra" then
+			item:Destroy()
+		end
+	end
+	dress(model, outfit)
 end
 
 -- Pune jucatorul in personajul dat si sterge ce avea inainte

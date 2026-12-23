@@ -6,6 +6,8 @@ Joc Roblox: un shopkeeper trebuie să-și dea seama care dintre clienți sunt NP
 
 ![Scena câștigătorilor și meniul de emote-uri](docs/emotes.png)
 
+![Cele trei hărți](docs/maps.png)
+
 *Imaginile sunt randări aproximative făcute din codul jocului, nu capturi din Roblox.*
 
 ## Cum se joacă
@@ -53,7 +55,8 @@ Pentru salvarea banilor, jocul trebuie publicat și activat *Game Settings → S
 | Vreau să schimb | Fișier |
 | --- | --- |
 | durate, viteze, pedepse, premii | `src/shared/Config.luau` |
-| hărți (mărime, câte NPC-uri, culori, nume) | `src/shared/Maps.luau` |
+| hărți (câte NPC-uri, viteza shopkeeper-ului, culori, nume) | `src/shared/Maps.luau` |
+| forma magazinelor (raioane, rafturi, cabine) | `PLANS` din `src/shared/Layout.luau` |
 | lista de produse | `src/shared/Products.luau` |
 | modelele 3D ale produselor | `src/shared/ProductModels.luau` |
 | emote-uri și prețurile lor | `src/shared/Emotes.luau` |
@@ -62,7 +65,15 @@ Pentru salvarea banilor, jocul trebuie publicat și activat *Game Settings → S
 | texte (limba se alege cu `Language` din `Config.luau`; acum engleză) | `src/shared/Strings.luau` |
 | sunete | `src/shared/Sounds.luau` |
 
-O hartă nouă înseamnă o intrare nouă în `Maps.luau`: magazinul, drumurile NPC-urilor, casele și camerele se construiesc singure.
+O hartă nouă înseamnă un plan nou în `PLANS` și o intrare în `Maps.luau`. Drumurile NPC-urilor, casele și camerele se fac singure, iar testele verifică dacă se poate ajunge peste tot.
+
+## Hărțile
+
+| Hartă | Ce are special |
+| --- | --- |
+| **Corner Shop** | Rafturi puse care cum, o pisică pe tejghea și un depozit fără camere, cu lăzi după care te ascunzi. |
+| **Sneakies** | Supermarket clasic, plus piață de fructe și brutărie. Mascota e un raton. |
+| **Cloudies** | Hipermarket cu raioane de jucării, electronice și haine. Cabine de probă: intri și ieși cu altă ținută. Le folosesc și NPC-urile. |
 
 ## Structură
 

@@ -47,6 +47,12 @@ function State.text(key: string, args: Types.TextArgs?): string
 			and Products.byId[string.sub(value, 2)]
 		then
 			resolved[name] = State.productName(string.sub(value, 2))
+		elseif
+			typeof(value) == "string"
+			and Strings.has(string.sub(value, 2))
+			and string.sub(value, 1, 1) == "#"
+		then
+			resolved[name] = Strings.get(language, string.sub(value, 2), args) -- text in text: "Aisle 2"
 		else
 			resolved[name] = value
 		end

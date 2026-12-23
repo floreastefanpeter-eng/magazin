@@ -1,17 +1,18 @@
 --!strict
--- Hartile. Nume inventate intentionat: Lidl / Kaufland sunt marci reale si jocul poate fi sters.
--- Ca sa faci o harta noua, copiezi o intrare si schimbi numerele; magazinul se construieste singur.
+-- Hartile. Nume inventate intentionat: marcile reale (Lidl, Kaufland, Cloud9) pot duce la
+-- stergerea jocului de pe Roblox.
+-- `plan` alege forma magazinului; planurile sunt in Shared/Layout.
 
+export type Plan = "corner" | "market" | "mega"
 export type MapSpec = {
 	id: string,
 	ro: string,
 	en: string,
-	rows: number, -- randuri de rafturi
-	segments: number, -- rafturi pe rand, intre doua coridoare
-	blocks: number, -- grupuri de rafturi pe adancime
+	plan: Plan,
 	registers: number,
 	npcs: number,
 	listSize: number,
+	keeperSpeed: number, -- shopkeeper-ul alearga mai repede in magazinele mari
 	accent: { number },
 	floor: { number },
 	wall: { number },
@@ -22,43 +23,40 @@ local list: { MapSpec } = {
 		id = "colt",
 		ro = "La Nea Gicu",
 		en = "Corner Shop",
-		rows = 2,
-		segments = 3,
-		blocks = 1,
+		plan = "corner",
 		registers = 1,
-		npcs = 9,
+		npcs = 10,
 		listSize = 3,
+		keeperSpeed = 12.5,
 		accent = { 196, 62, 48 },
 		floor = { 255, 244, 222 },
-		wall = { 235, 222, 196 },
+		wall = { 250, 226, 190 },
 	},
 	{
 		id = "super",
-		ro = "SuperCoș",
-		en = "SuperBasket",
-		rows = 4,
-		segments = 3,
-		blocks = 2,
+		ro = "Sneakies",
+		en = "Sneakies",
+		plan = "market",
 		registers = 3,
-		npcs = 18,
+		npcs = 21,
 		listSize = 4,
-		accent = { 38, 122, 84 },
-		floor = { 214, 216, 214 },
-		wall = { 240, 242, 238 },
+		keeperSpeed = 13.5,
+		accent = { 38, 142, 92 },
+		floor = { 236, 240, 234 },
+		wall = { 240, 246, 236 },
 	},
 	{
 		id = "hiper",
-		ro = "HiperGigant",
-		en = "HyperGiant",
-		rows = 6,
-		segments = 4,
-		blocks = 2,
+		ro = "Cloudies",
+		en = "Cloudies",
+		plan = "mega",
 		registers = 5,
-		npcs = 28,
+		npcs = 30,
 		listSize = 5,
-		accent = { 228, 128, 32 },
-		floor = { 200, 204, 212 },
-		wall = { 232, 236, 242 },
+		keeperSpeed = 17,
+		accent = { 52, 148, 240 },
+		floor = { 232, 242, 252 },
+		wall = { 214, 234, 252 },
 	},
 }
 

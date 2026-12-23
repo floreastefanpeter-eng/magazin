@@ -6,7 +6,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Layout = require(ReplicatedStorage.Shared.Layout)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Outfits = require(ReplicatedStorage.Shared.Outfits)
 local Signal = require(ReplicatedStorage.Shared.Signal)
@@ -128,6 +127,10 @@ function Shopkeepers.spawn(
 	local model = Characters.create(outfit, position, lookAt, false)
 	model.Name = "Shopkeeper"
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	local layout = Store.layout()
+	if layout then
+		humanoid.WalkSpeed = layout.spec.keeperSpeed
+	end
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
 	model.Parent = workspace
 	local keeper: Keeper = {
@@ -372,10 +375,11 @@ function Shopkeepers.init()
 	Shoppers.stashed.connect(function(_, productId, slot)
 		task.wait(Config.Shopkeeper.MissingItemDelay)
 		if Shopkeepers.armed then
-			local layout = Store.layout()
-			local aisle = if layout then Layout.aisleOf(layout, slot) else 0
-			local key = if aisle == 0 then "toast_missing_cold" else "toast_missing"
-			toastKeepers(key, { product = "@" .. productId, aisle = aisle }, "info")
+			toastKeepers("toast_missing", {
+				product = "@" .. productId,
+				zone = "#zone_" .. slot.zone.id,
+				number = slot.zone.number or 0,
+			}, "info")
 		end
 	end)
 

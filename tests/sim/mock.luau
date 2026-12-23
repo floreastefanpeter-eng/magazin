@@ -300,6 +300,7 @@ function Mock.new(options)
 			end
 		else
 			data.props[key] = value
+			world.boxesStale = world.boxesStale or key == "CanQuery"
 		end
 		if data.changed[key] then
 			data.changed[key]:Fire()
@@ -518,7 +519,8 @@ function Mock.new(options)
 	end
 	local boxCache, boxModel, boxCount = {}, nil, -1
 	function world.boxes(model)
-		if boxModel ~= model or boxCount ~= #model._.children then
+		if world.boxesStale or boxModel ~= model or boxCount ~= #model._.children then
+			world.boxesStale = false
 			boxModel, boxCount, boxCache = model, #model._.children, {}
 			for _, item in model:GetChildren() do
 				if item:IsA("BasePart") and item.CanQuery then

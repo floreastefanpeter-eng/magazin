@@ -56,8 +56,14 @@ for _, spec in Maps.list do
 		for _, register in layout.registers do
 			table.insert(places, register.pay)
 		end
+		for _, cabin in layout.cabins do
+			table.insert(places, cabin.inside)
+		end
+		for _, place in places do
+			assert(Layout.isClear(layout, place, place, 1.2), `loc prea stramt la {place.x}, {place.z}`)
+		end
 		local rng = seeded(3)
-		for _ = 1, 400 do
+		for _ = 1, 1500 do
 			local from = places[math.floor(rng() * #places) + 1]
 			local to = places[math.floor(rng() * #places) + 1]
 			local at = from
@@ -73,7 +79,7 @@ for _, spec in Maps.list do
 		end
 	end)
 	test(`{spec.id}: se poate iesi din orice colt, chiar lipit de raft`, function()
-		local shelf = layout.shelves[1]
+		local shelf = layout.shelves[2].rect
 		local path = Layout.route(layout, { x = shelf.x0 - 0.2, z = shelf.z0 + 1 }, layout.exit)
 		assert(#path >= 1)
 		equal(path[#path], layout.exit)

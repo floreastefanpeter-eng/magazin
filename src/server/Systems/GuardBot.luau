@@ -219,6 +219,11 @@ function GuardBot.init()
 		task.wait(Config.Shopkeeper.MissingItemDelay)
 		alertShelf = slot.stand
 	end)
+	-- alta tinuta: il pierde din ochi, ca un om
+	Shoppers.redressed.connect(function(shopper)
+		suspicion[shopper] = nil
+		checkedAtDoor[shopper] = nil
+	end)
 	Shopkeepers.evidence.connect(function(shopper)
 		add(shopper, 400)
 	end)

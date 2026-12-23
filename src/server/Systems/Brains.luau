@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local ShopperPlan = require(ReplicatedStorage.Shared.ShopperPlan)
+local Cabins = require(script.Parent.Cabins)
 local Mover = require(script.Parent.Mover)
 local Shoppers = require(script.Parent.Shoppers)
 local Shopkeepers = require(script.Parent.Shopkeepers)
@@ -178,6 +179,32 @@ local function stash(brain: Brain)
 	waitUntilFree(brain)
 end
 
+-- La cabina: daca toate sunt ocupate, renunta; nimeni nu sta la coada pentru o caciula
+local function change(brain: Brain, layout: Layout.Layout)
+	local shopper = brain.shopper
+	local free: { Layout.Cabin } = {}
+	for _, cabin in layout.cabins do
+		if Cabins.isFree(cabin.id) then
+			table.insert(free, cabin)
+		end
+	end
+	if #free == 0 or Cabins.waitTime(shopper) > 0 then
+		return
+	end
+	local cabin = free[math.random(#free)]
+	if
+		walk(brain, layout, cabin.front, false)
+		and Cabins.isFree(cabin.id)
+		and walk(brain, layout, cabin.inside, false)
+	then
+		Mover.stop(shopper.humanoid, shopper.root)
+		if Cabins.use(shopper, cabin) == "ok" then
+			waitUntilFree(brain)
+		end
+		walk(brain, layout, cabin.front, true)
+	end
+end
+
 local function perform(brain: Brain, layout: Layout.Layout, step: ShopperPlan.Step)
 	if step.kind == "browse" then
 		browse(brain, layout, step.slot, step.look, step.take, step.putBack)
@@ -188,6 +215,8 @@ local function perform(brain: Brain, layout: Layout.Layout, step: ShopperPlan.St
 	elseif step.kind == "stash" then
 		Mover.stop(brain.shopper.humanoid, brain.shopper.root)
 		stash(brain)
+	elseif step.kind == "change" then
+		change(brain, layout)
 	elseif step.kind == "pay" then
 		checkout(brain, layout)
 	end

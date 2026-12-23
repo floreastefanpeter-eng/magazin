@@ -7,6 +7,8 @@ local State = require(script.Parent.State)
 
 local Prompts = {}
 
+local TAGS = { "SlotPrompt", "PayPrompt", "CabinPrompt" }
+
 local function refreshOne(prompt: Instance)
 	if not prompt:IsA("ProximityPrompt") then
 		return
@@ -23,12 +25,12 @@ local function refreshOne(prompt: Instance)
 		prompt.ActionText = if wanted then State.text("action_take") .. "  ★" else State.text("action_take")
 	else
 		prompt.ObjectText = ""
-		prompt.ActionText = State.text("action_pay")
+		prompt.ActionText = State.text(if prompt:GetAttribute("Cabin") then "action_change" else "action_pay")
 	end
 end
 
 local function refresh()
-	for _, tag in { "SlotPrompt", "PayPrompt" } do
+	for _, tag in TAGS do
 		for _, prompt in CollectionService:GetTagged(tag) do
 			refreshOne(prompt)
 		end
@@ -36,7 +38,7 @@ local function refresh()
 end
 
 function Prompts.init()
-	for _, tag in { "SlotPrompt", "PayPrompt" } do
+	for _, tag in TAGS do
 		CollectionService:GetInstanceAddedSignal(tag):Connect(refreshOne)
 	end
 	State.roleChanged.connect(refresh)

@@ -26,8 +26,7 @@ return {
 		TakeCooldown = 1.2,
 	},
 
-	Shopkeeper = {
-		WalkSpeed = 13,
+	Shopkeeper = { -- viteza lui e in Maps, dupa marimea hartii
 		ReputationStart = 100,
 		ReputationPerPayingCustomer = 1,
 		Taser = {
@@ -47,6 +46,11 @@ return {
 			WrongTargetPenalty = 8,
 		},
 		MissingItemDelay = 5, -- dupa cate secunde afla ca lipseste un produs
+	},
+
+	Cabin = {
+		Seconds = 2.6, -- cat sta perdeaua trasa
+		Cooldown = 35,
 	},
 
 	Decoy = { RespawnDelay = 6 },
