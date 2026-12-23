@@ -149,15 +149,9 @@ function scenarios.cabine()
 	local layout = Store.layout()
 	check(#layout.cabins == 3, "trei cabine")
 	local shopper = Shoppers.ofPlayer(player)
-	local cabin
-	for _, option in layout.cabins do
-		if Cabins.isFree(option.id) then
-			cabin = option
-		end
-	end
 	local before = shopper.outfit.id
-	check(Cabins.use(shopper, cabin) == "no", "de la distanta nu merge")
-	setPosition(shopper, cabin.inside.x, cabin.inside.z)
+	setPosition(shopper, layout.exit.x, 9)
+	check(Cabins.use(shopper, layout.cabins[1]) == "no", "de la distanta nu merge")
 	for _, slot in layout.slots do
 		if slot.productId == shopper.list[1] then
 			setPosition(shopper, slot.stand.x, slot.stand.z)
@@ -165,7 +159,17 @@ function scenarios.cabine()
 			break
 		end
 	end
+	-- o cabina libera chiar acum; NPC-urile intra si ele, deci uneori asteptam
+	local cabin
 	world.run(1)
+	world.run(60, function()
+		for _, option in layout.cabins do
+			if Cabins.isFree(option.id) then
+				cabin = option
+			end
+		end
+		return cabin ~= nil
+	end)
 	setPosition(shopper, cabin.inside.x, cabin.inside.z)
 	for _, prompt in world.game:GetService("CollectionService"):GetTagged("CabinPrompt") do
 		if prompt:GetAttribute("Cabin") == cabin.id then
@@ -178,9 +182,13 @@ function scenarios.cabine()
 		"perdeaua il ascunde"
 	)
 	check(not Shoppers.canAct(shopper), "nu face altceva intre timp")
-	world.run(3.2)
+	check(
+		world.run(4, function()
+			return Cabins.isFree(cabin.id)
+		end),
+		"cabina se elibereaza"
+	)
 	check(shopper.outfit.id ~= before, "are alta tinuta")
-	check(Cabins.isFree(cabin.id), "cabina se elibereaza")
 	check(
 		Store.canSee(Vector3.new(cabin.front.x, 4.8, cabin.front.z), shopper.root.Position),
 		"perdeaua se deschide"
