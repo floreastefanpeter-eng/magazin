@@ -222,6 +222,9 @@ function Shopkeepers.reset()
 end
 
 function Shopkeepers.changeReputation(delta: number)
+	if Shopkeepers.reputation <= 0 then
+		return -- concediat: un client care plateste exact acum nu-l mai salveaza
+	end
 	local value = math.clamp(Shopkeepers.reputation + delta, 0, Config.Shopkeeper.ReputationStart)
 	if value ~= Shopkeepers.reputation then
 		Shopkeepers.reputation = value

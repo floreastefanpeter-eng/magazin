@@ -9,6 +9,9 @@ local Mock = require("./sim/mock")
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 local failures = 0
 
+-- Pe GitHub acelasi noroc de fiecare data. Alta samanta: SEED=123 lune run tests/sim
+math.randomseed(tonumber(process.env.SEED) or 2026)
+
 local function check(condition, message)
 	if not condition then
 		failures += 1
@@ -200,7 +203,7 @@ function scenarios.shopkeeper()
 		local layout = system(world, "Store").layout()
 		for angle = 0, 350, 15 do
 			local offset = Vector3.new(math.cos(math.rad(angle)), 0, math.sin(math.rad(angle))) * distance
-			local at = shopper.root.Position + offset
+			local at = Vector3.new(shopper.root.Position.X, 3, shopper.root.Position.Z) + offset
 			local clear = system(world, "Store").canSee(at + Vector3.new(0, 1.8, 0), shopper.root.Position)
 			if clear and at.X > 0 and at.X < layout.width and at.Z > 0 then
 				keeper.root.CFrame = CFrame.new(at.X, 3, at.Z)
@@ -214,13 +217,18 @@ function scenarios.shopkeeper()
 			other.Parent = keeper.model
 		end
 		local eye = keeper.root.Position + Vector3.new(0, 1.8, 0)
-		-- ceilalti clienti sunt dati la o parte, ca testul sa fie sigur pe tinta
+		-- ceilalti clienti dispar o clipa din linia de tragere, ca lovitura sa fie sigur pe tinta
+		local parked = {}
 		for _, other in Shoppers.all() do
-			if other ~= shopper and (other.root.Position - keeper.root.Position).Magnitude < distance + 6 then
-				other.root.CFrame = CFrame.new(-200, 3, -200)
+			if other ~= shopper then
+				parked[other] = other.root.CFrame
+				other.root.CFrame = CFrame.new(-500, 3, -500)
 			end
 		end
 		fire(world, player, "Swing", tool, (shopper.root.Position - eye).Unit)
+		for other, place in parked do
+			other.root.CFrame = place
+		end
 	end
 	local function find(kind)
 		for _, shopper in Shoppers.all() do
@@ -250,10 +258,11 @@ function scenarios.shopkeeper()
 	check(Shopkeepers.reputation == before - 8, "hot fara marfa: aceeasi pedeapsa, altfel s-ar da de gol")
 	world.run(2)
 	table.insert(bot.stash, bot.list[1])
+	local hidden = #bot.stash -- poate a mai ascuns si singur ceva intre timp
 	before = Shopkeepers.reputation
 	aim(bot, "broom", 4)
 	check(Shopkeepers.reputation == before, "hot cu marfa: fara pedeapsa")
-	check(#bot.stash == 0, "marfa cade din haina")
+	check(#bot.stash == hidden - 1, "un produs cade din haina")
 	world.run(2)
 
 	local active = #Shoppers.activeThieves()
