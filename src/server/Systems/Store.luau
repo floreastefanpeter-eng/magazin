@@ -333,20 +333,12 @@ local function buildShell(parent: Instance, layout: Layout.Layout)
 		)
 	end
 	local middle = layout.width / 2
-	block(
-		parent,
-		"Wall",
-		{
-			x0 = middle - Layout.OFFICE_DOOR_HALF,
-			z0 = layout.depth,
-			x1 = middle + Layout.OFFICE_DOOR_HALF,
-			z1 = layout.depth + 1,
-		},
-		9,
-		WALL_HEIGHT,
-		wallColor,
-		nil
-	)
+	block(parent, "Wall", {
+		x0 = middle - Layout.OFFICE_DOOR_HALF,
+		z0 = layout.depth,
+		x1 = middle + Layout.OFFICE_DOOR_HALF,
+		z1 = layout.depth + 1,
+	}, 9, WALL_HEIGHT, wallColor, nil)
 
 	block(
 		parent,
@@ -397,37 +389,21 @@ local function buildShell(parent: Instance, layout: Layout.Layout)
 		Enum.Material.Wood
 	)
 	for index = -1, 1 do
-		local screen = block(
-			parent,
-			"Monitor",
-			{
-				x0 = middle + index * 4 - 1.6,
-				z0 = office.z1 - 1.4,
-				x1 = middle + index * 4 + 1.6,
-				z1 = office.z1 - 1.1,
-			},
-			3.6,
-			5.6,
-			Color3.fromRGB(90, 170, 200),
-			Enum.Material.Neon
-		)
+		local screen = block(parent, "Monitor", {
+			x0 = middle + index * 4 - 1.6,
+			z0 = office.z1 - 1.4,
+			x1 = middle + index * 4 + 1.6,
+			z1 = office.z1 - 1.1,
+		}, 3.6, 5.6, Color3.fromRGB(90, 170, 200), Enum.Material.Neon)
 		screen.CastShadow = false
 	end
 
-	local shutter = block(
-		parent,
-		"OfficeGate",
-		{
-			x0 = middle - Layout.OFFICE_DOOR_HALF,
-			z0 = layout.depth + 0.3,
-			x1 = middle + Layout.OFFICE_DOOR_HALF,
-			z1 = layout.depth + 0.7,
-		},
-		0,
-		9,
-		Color3.fromRGB(150, 155, 165),
-		Enum.Material.DiamondPlate
-	)
+	local shutter = block(parent, "OfficeGate", {
+		x0 = middle - Layout.OFFICE_DOOR_HALF,
+		z0 = layout.depth + 0.3,
+		x1 = middle + Layout.OFFICE_DOOR_HALF,
+		z1 = layout.depth + 0.7,
+	}, 0, 9, Color3.fromRGB(150, 155, 165), Enum.Material.DiamondPlate)
 	gate = shutter
 
 	-- firma si usile
@@ -689,7 +665,11 @@ local function buildDecor(parent: Instance, layout: Layout.Layout, accent: Color
 		end
 	end
 	for _, spot in
-		{ Vector3.new(left + 0.4, 0, 1.1), Vector3.new(width - 1.3, 0, 1.3), Vector3.new(1.3, 0, depth - 1.4) }
+		{
+			Vector3.new(left + 0.4, 0, 1.1),
+			Vector3.new(width - 1.3, 0, 1.3),
+			Vector3.new(1.3, 0, depth - 1.4),
+		}
 	do
 		local pot = part(
 			parent,
