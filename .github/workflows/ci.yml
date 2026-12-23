@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unelte
+        uses: CompeyDev/setup-rokit@v0.1.2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Formatare
+        run: stylua --check src tests
+      - name: Lint
+        run: selene src
+      - name: Teste
+        run: lune run tests/logic
+      - name: Runde simulate
+        run: lune run tests/sim
+      - name: Construieste jocul
+        run: rojo build -o magazin.rbxl

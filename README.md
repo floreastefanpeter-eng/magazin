@@ -1,0 +1,82 @@
+# Magazin
+
+Joc Roblox: un shopkeeper trebuie să-și dea seama care dintre clienți sunt NPC-uri și care sunt jucători veniți la furat.
+
+![Previzualizare](docs/preview.png)
+
+*Imaginea e o randare aproximativă făcută din codul hărții, nu o captură din Roblox.*
+
+## Cum se joacă
+
+| Rol | Ce face |
+| --- | --- |
+| **Hoț** | Primește o listă de produse. Le ia de pe raft (**E**), le ascunde în haină (**F**) și iese pe ușă. Pornește fără nimic în inventar. |
+| **Shopkeeper** | Are mătură și taser. Se uită și pe camere (**C**). |
+| **NPC** | Se plimbă, ia produse, se răzgândește, se scotocește prin buzunare, plătește și pleacă. |
+| **Momeală** | Hoțul prins se întoarce ca un client cinstit, cu altă ținută. Dacă shopkeeper-ul îl lovește, pierde reputație. |
+
+- **Mătura** scoate la iveală ce are ascuns un hoț. Pe un nevinovat costă 8 reputație.
+- **Taserul** arestează. Pe un nevinovat costă 20. Are 3 încărcături, care revin în timp.
+- La **0 reputație** shopkeeper-ul e concediat și hoții câștigă. Fiecare client care plătește aduce 1 punct înapoi.
+- Hoții câștigă și dacă scapă cel puțin jumătate dintre ei.
+- Când ceva e ascuns, shopkeeper-ul află după 5 secunde de pe ce culoar lipsește.
+- Din când în când e **reducere** (NPC-urile aleargă la un raft) sau **pană de curent**.
+- Dacă sunt puțini jucători, jocul completează cu boți. Merge și de unul singur, în ambele roluri.
+
+## Pornire
+
+**Varianta rapidă:** `rojo build -o Magazin.rbxl`, deschizi fișierul în Roblox Studio și apeși Play.
+
+**Varianta pentru lucru la cod:**
+
+1. Instalezi [Rokit](https://github.com/rojo-rbx/rokit), apoi `rokit install` în folderul proiectului.
+2. `rojo serve`
+3. În Studio, pluginul Rojo → Connect.
+
+Pentru salvarea banilor, jocul trebuie publicat și activat *Game Settings → Security → Enable Studio Access to API Services*. Fără asta merge, dar nu salvează.
+
+### Taste de test (doar în Studio)
+
+| Tastă | Efect |
+| --- | --- |
+| F6 | sare peste faza curentă |
+| F7 | schimbă rolul la următoarea rundă solo |
+| F8 | pornește o reducere |
+| F10 | pană de curent |
+
+## Ce schimbi și unde
+
+| Vreau să schimb | Fișier |
+| --- | --- |
+| durate, viteze, pedepse, premii | `src/shared/Config.luau` |
+| hărți (mărime, câte NPC-uri, culori, nume) | `src/shared/Maps.luau` |
+| produse | `src/shared/Products.luau` |
+| ținute și uniforme | `src/shared/Outfits.luau` |
+| texte (română / engleză) | `src/shared/Strings.luau` |
+| sunete | `src/shared/Sounds.luau` |
+
+O hartă nouă înseamnă o intrare nouă în `Maps.luau`: magazinul, drumurile NPC-urilor, casele și camerele se construiesc singure.
+
+## Structură
+
+```text
+src/shared   reguli și date (fără API Roblox, deci testabile)
+src/server   tot ce decide: runde, NPC-uri, shopkeeper, salvări
+src/client   doar arată și cere: interfață, cameră, sunete
+tests        teste + runde întregi simulate
+```
+
+**De ce nu se vede cine e jucător:** NPC-urile și jucătorii ies din același șablon, cu aceleași ținute, viteze, animații (rulate de server pentru toți) și sunete de pași. Numele, bulele de chat, emote-urile și săritura sunt oprite.
+
+**Limită cunoscută:** Roblox îi spune fiecărui client ce personaj aparține cărui jucător. Cineva cu un program de trișat poate citi asta; un jucător obișnuit, nu.
+
+## Verificări
+
+```sh
+lune run tests/logic            # regulile
+lune run tests/sim              # runde întregi, într-un Roblox simulat
+lune run tests/sim balance 20   # cine câștigă, boți contra boți
+stylua --check src tests && selene src
+```
+
+Simularea rulează codul adevărat, dar nu și fizica, animațiile sau rețeaua Roblox. Pe acelea le verifici în Studio.

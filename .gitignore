@@ -1,0 +1,7 @@
+*.rbxl
+*.rbxlx
+*.lock
+sourcemap.json
+globalTypes.d.luau
+.DS_Store
+Thumbs.db

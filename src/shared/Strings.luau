@@ -1,0 +1,121 @@
+--!strict
+-- Toate textele din joc, in romana si engleza. Serverul trimite doar cheia; clientul alege limba.
+
+local Types = require("./Types")
+
+type Entry = { ro: string, en: string }
+
+local entries: { [string]: Entry } = {
+	title = { ro = "MAGAZIN", en = "SHOPLIFT OR SHOP" },
+
+	phase_intermission = { ro = "Alegeți magazinul", en = "Pick a store" },
+	phase_prep = { ro = "Se deschide magazinul", en = "Store is opening" },
+	phase_round = { ro = "Magazin deschis", en = "Store open" },
+	phase_results = { ro = "Închidem!", en = "Closing time!" },
+	reputation = { ro = "Reputație", en = "Reputation" },
+	thieves_left = { ro = "Hoți în magazin: {active}", en = "Thieves inside: {active}" },
+	votes = { ro = "Voturi: {count}", en = "Votes: {count}" },
+
+	role_shopkeeper = { ro = "SHOPKEEPER", en = "SHOPKEEPER" },
+	role_shopkeeper_hint = {
+		ro = "Găsește hoții dintre clienți. Mătura scoate la iveală ce au ascuns, taserul îi arestează. Dacă lovești clienți cinstiți, te dau afară.",
+		en = "Find the thieves among the customers. The broom shakes out hidden loot, the taser arrests. Hit honest customers and you get fired.",
+	},
+	role_thief = { ro = "HOȚ", en = "THIEF" },
+	role_thief_hint = {
+		ro = "Ia produsele de pe listă, ascunde-le în haină și ieși pe ușă. Mergi ca un NPC!",
+		en = "Grab what's on your list, hide it in your jacket and walk out. Move like an NPC!",
+	},
+	role_decoy = { ro = "MOMEALĂ", en = "DECOY" },
+	role_decoy_hint = {
+		ro = "Te-a prins, dar te-ai întors ca un client cinstit. Fă-te suspect: dacă te lovește, pierde reputație!",
+		en = "You were caught, but you're back as an honest customer. Act shady: if he hits you, he loses reputation!",
+	},
+	role_escaped = { ro = "AI SCĂPAT!", en = "YOU ESCAPED!" },
+	role_escaped_hint = { ro = "Urmărește restul rundei pe camere.", en = "Watch the rest on the cameras." },
+
+	list_title = { ro = "De furat", en = "To steal" },
+	list_done = { ro = "Ai tot! Ieși pe ușă.", en = "Got it all! Walk out the door." },
+	basket = { ro = "Coș: {count}/{max}", en = "Basket: {count}/{max}" },
+	action_take = { ro = "Ia", en = "Take" },
+	action_pay = { ro = "Golește coșul la casă", en = "Empty basket at checkout" },
+	action_stash = { ro = "Ascunde", en = "Hide it" },
+	action_sprint = { ro = "Fugi", en = "Run" },
+	action_cameras = { ro = "Camere", en = "Cameras" },
+	action_close = { ro = "Închide", en = "Close" },
+	action_wardrobe = { ro = "Uniforme", en = "Uniforms" },
+	camera_name = { ro = "CAMERA {index}/{count}", en = "CAMERA {index}/{count}" },
+
+	taser = { ro = "Taser", en = "Taser" },
+	broom = { ro = "Mătură", en = "Broom" },
+	taser_charges = { ro = "Taser: {count}/{max}", en = "Taser: {count}/{max}" },
+	taser_empty = { ro = "Taserul se încarcă…", en = "Taser is recharging…" },
+
+	toast_basket_full = { ro = "Coșul e plin. Golește-l la casă.", en = "Basket is full. Empty it at checkout." },
+	toast_need_more = { ro = "Mai ai {count} pe listă, nu poți pleca încă.", en = "{count} left on your list, you can't leave yet." },
+	toast_stashed = { ro = "Ai ascuns: {product}", en = "Hidden: {product}" },
+	toast_dropped = { ro = "Mătura ți-a scos din haină: {product}", en = "The broom knocked out: {product}" },
+	toast_evidence = { ro = "I-a căzut din haină: {product}. E HOȚ!", en = "Dropped from the jacket: {product}. THIEF!" },
+	toast_missing = { ro = "Culoarul {aisle}, lipsește: {product}", en = "Aisle {aisle}, missing: {product}" },
+	toast_missing_cold = {
+		ro = "Lipsește din frigider: {product}",
+		en = "Missing from the fridge: {product}",
+	},
+	toast_wrong = { ro = "Client nevinovat! −{penalty} reputație", en = "Innocent customer! −{penalty} reputation" },
+	toast_caught = { ro = "{name} a fost prins!", en = "{name} got caught!" },
+	toast_escaped = { ro = "{name} a scăpat cu marfa!", en = "{name} escaped with the goods!" },
+	toast_left = { ro = "Un hoț a părăsit jocul.", en = "A thief left the game." },
+	toast_sale = { ro = "REDUCERE la {product}! Toată lumea la raft!", en = "SALE on {product}! Everyone to the shelf!" },
+	toast_blackout = { ro = "Pană de curent!", en = "Power cut!" },
+	toast_opening = { ro = "Shopkeeper-ul a ieșit din birou!", en = "The shopkeeper is out of the office!" },
+	toast_waiting = { ro = "Runda e în desfășurare. Intri la următoarea.", en = "Round in progress. You're in the next one." },
+	toast_bought = { ro = "Uniformă cumpărată!", en = "Uniform bought!" },
+	toast_poor = { ro = "Nu ai destui lei.", en = "Not enough coins." },
+
+	win_shopkeeper = { ro = "SHOPKEEPER-UL CÂȘTIGĂ", en = "SHOPKEEPER WINS" },
+	win_thieves = { ro = "HOȚII CÂȘTIGĂ", en = "THIEVES WIN" },
+	reason_fired = { ro = "Prea mulți clienți loviți: a fost concediat.", en = "Too many customers hit: he got fired." },
+	reason_left = { ro = "Shopkeeper-ul a părăsit jocul.", en = "The shopkeeper left the game." },
+	reason_escaped = { ro = "Au ieșit cu marfa pe ușă.", en = "They walked out with the goods." },
+	reason_caught = { ro = "Hoții au fost prinși.", en = "The thieves were caught." },
+	reason_time = { ro = "Magazinul s-a închis cu hoții înăuntru.", en = "The store closed with thieves inside." },
+	coins = { ro = "{count} lei", en = "{count} lei" },
+	owned = { ro = "Poartă", en = "Wear" },
+	equipped = { ro = "Echipată", en = "Wearing" },
+	bot = { ro = "bot", en = "bot" },
+}
+
+local Strings = {}
+
+function Strings.get(language: string, key: string, args: Types.TextArgs?): string
+	local entry = entries[key]
+	if not entry then
+		return key
+	end
+	local text = if language == "ro" then entry.ro else entry.en
+	if args then
+		for name, value in args do
+			-- functie, nu text: altfel un "%" din valoare ar strica inlocuirea
+			text = string.gsub(text, "{" .. name .. "}", function()
+				return tostring(value)
+			end)
+		end
+	end
+	return text
+end
+
+-- string.upper nu stie diacritice: "SuperCoș" ar iesi "SUPERCOș"
+local DIACRITICS: { [string]: string } = { ["ă"] = "Ă", ["â"] = "Â", ["î"] = "Î", ["ș"] = "Ș", ["ț"] = "Ț" }
+function Strings.upper(text: string): string
+	local result = string.upper(text)
+	for small, big in DIACRITICS do
+		result = string.gsub(result, small, big)
+	end
+	return result
+end
+
+function Strings.has(key: string): boolean
+	return entries[key] ~= nil
+end
+
+return Strings
