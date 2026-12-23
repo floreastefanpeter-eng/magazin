@@ -27,7 +27,20 @@ export type Register = { id: number, counter: Rect, pay: Point }
 export type Cabin = { id: number, rect: Rect, inside: Point, front: Point }
 export type Sign = { at: Point, zone: Zone, tint: number }
 export type Runner = { rect: Rect, tint: number }
-export type PropKind = "teddy" | "arcade" | "mannequin" | "crate" | "cat" | "raccoon" | "oven"
+export type PropKind =
+	"arcade"
+	| "crate"
+	| "oven"
+	| "raccoon"
+	| "mannequin"
+	| "ballbin"
+	| "demo"
+	| "service"
+	| "pallet"
+	| "carts"
+	| "beach"
+	| "freezer"
+	| "newsstand"
 export type Prop = { kind: PropKind, rect: Rect, solid: boolean }
 export type Layout = {
 	spec: Maps.MapSpec,
@@ -336,6 +349,8 @@ local PLANS: { [Maps.Plan]: { width: number, depth: number, fill: (draft: Draft)
 			table.insert(draft.partitions, rect(0, 59.5, 6, 60.5))
 			table.insert(draft.partitions, rect(11.5, 59.5, 18, 60.5))
 			table.insert(draft.partitions, rect(17, 60.5, 18, 74))
+			prop(draft, "freezer", rect(16.5, 0.8, 23, 3.6), true)
+			prop(draft, "newsstand", rect(26, 0.5, 30, 2.2), true)
 			prop(draft, "crate", rect(12.5, 61.5, 16, 65), true)
 			prop(draft, "crate", rect(12, 69.5, 16, 73), true)
 
@@ -386,18 +401,21 @@ local PLANS: { [Maps.Plan]: { width: number, depth: number, fill: (draft: Draft)
 			shelfX(draft, 78, 34, 3, "toys", 7, toys)
 			shelfX(draft, 78, 47, 3, "toys", 3, toys)
 			wallShelf(draft, -1, 32, 3, "toys", 2, toys)
-			prop(draft, "teddy", rect(108.5, 38.5, 115.5, 45.5), true)
+			prop(draft, "ballbin", rect(109.5, 39.5, 114.5, 44.5), true)
 
 			shelfX(draft, 78, 60, 2, "tech", 6, tech)
 			shelfX(draft, 78, 72, 2, "tech", 5, tech)
 			wallShelf(draft, -1, 60, 2, "tech", 6, tech)
-			prop(draft, "arcade", rect(102, 64, 105, 67), true)
-			prop(draft, "arcade", rect(108, 64, 111, 67), true)
+			prop(draft, "demo", rect(101, 64, 111, 67.5), true)
 
 			for index, x in { 78, 89 } do
 				standTable(draft, x, 85, "clothes", index * 2, clothes)
 				standTable(draft, x, 98, "clothes", index * 2 + 1, clothes)
 			end
+			prop(draft, "service", rect(52, 1, 68, 4), true)
+			prop(draft, "pallet", rect(72, 2.4, 76.5, 6.9), true)
+			prop(draft, "beach", rect(79.5, 1.6, 89.5, 7.6), true)
+			prop(draft, "carts", rect(92.5, 0.8, 104.5, 3.6), true)
 			prop(draft, "mannequin", rect(101, 86, 103, 88), true)
 			prop(draft, "mannequin", rect(101, 102, 103, 104), true)
 
@@ -495,7 +513,8 @@ function Layout.build(spec: Maps.MapSpec, rng: Rng): Layout
 	local free0, free1 = 5 + (spec.registers - 1) * 9 + 3 + 8, width - 13
 	local fits = math.clamp(math.floor((free1 - free0 + 2) / (ATTRACTION + 2)), 1, MAX_ATTRACTIONS)
 	local gap = (free1 - free0 - fits * ATTRACTION) / (fits + 1)
-	for index = 1, fits do
+	-- colt de joaca are doar magazinul vesel
+	for index = 1, if spec.style == "fun" then fits else 0 do
 		local x0 = free0 + index * gap + (index - 1) * ATTRACTION
 		table.insert(attractions, rect(x0, 2.2, x0 + ATTRACTION, 2.2 + ATTRACTION))
 	end

@@ -124,7 +124,8 @@ function Build.sign(
 	text: string,
 	background: Color3,
 	foreground: Color3,
-	maxDistance: number?
+	maxDistance: number?,
+	font: Enum.Font?
 )
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = face
@@ -141,7 +142,8 @@ function Build.sign(
 	label.Text = text
 	label.TextColor3 = foreground
 	label.TextScaled = true
-	label.Font = Enum.Font.GothamBlack
+	label.TextWrapped = true
+	label.Font = font or Enum.Font.GothamBlack
 	local padding = Instance.new("UIPadding")
 	padding.PaddingTop = UDim.new(0.12, 0)
 	padding.PaddingBottom = UDim.new(0.12, 0)

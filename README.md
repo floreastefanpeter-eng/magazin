@@ -71,9 +71,11 @@ O hartă nouă înseamnă un plan nou în `PLANS` și o intrare în `Maps.luau`.
 
 | Hartă | Ce are special |
 | --- | --- |
-| **Corner Shop** | Rafturi puse care cum, o pisică pe tejghea și un depozit fără camere, cu lăzi după care te ascunzi. |
-| **Sneakies** | Supermarket clasic, plus piață de fructe și brutărie. Mascota e un raton. |
-| **Cloudies** | Hipermarket cu raioane de jucării, electronice și haine. Cabine de probă: intri și ieși cu altă ținută. Le folosesc și NPC-urile. |
+| **Corner Shop** | Un magazin de cartier cât se poate de banal, cu tavan jos și pereți bej. Șefa e pisica de pe tejghea. În spate e un depozit fără camere, cu lăzi după care te ascunzi. |
+| **Sneakies** | Supermarketul vesel și colorat, cu piață de fructe, brutărie și loc de joacă. Mascota e un raton. |
+| **Cloudies** | Hipermarket serios, ca în viața reală: tavan industrial, panouri albastre, paleți, relații clienți. Are jucării, electronice, haine și cabine de probă, unde intri și ieși cu altă ținută. Le folosesc și NPC-urile. |
+
+Magazinele serioase au glumele ascunse în detalii: afișe, palmieri de plastic, un client care așteaptă de foarte mult timp. Textele lor sunt în `Strings.luau`, la `joke_...`.
 
 ## Structură
 

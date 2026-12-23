@@ -12,6 +12,7 @@ local ProductModels = require(ReplicatedStorage.Shared.ProductModels)
 local Products = require(ReplicatedStorage.Shared.Products)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local Build = require(script.Parent.Build)
+local Jokes = require(script.Parent.Jokes)
 
 local Decor = {}
 
@@ -232,7 +233,49 @@ local function clawMachine(parent: Instance, center: Vector3)
 	sparkle(window, rainbow(7))
 end
 
-local ATTRACTIONS = { gumballs, ballPit, rocket, clawMachine }
+local function arcade(parent: Instance, center: Vector3)
+	local r = { x0 = center.X - 1.5, x1 = center.X + 1.5, z0 = center.Z - 1.5, z1 = center.Z + 1.5 }
+	local color = rainbow(math.floor(center.X) % 7 + 1)
+	Build.block(parent, "Arcade", r, 0, 2.6, color, nil)
+	Build.block(parent, "Arcade", { x0 = r.x0, x1 = r.x1, z0 = r.z0 + 1.6, z1 = r.z1 }, 2.6, 6.4, color, nil)
+	Build.block(
+		parent,
+		"Arcade",
+		{ x0 = r.x0, x1 = r.x1, z0 = r.z0 + 0.7, z1 = r.z1 },
+		5.7,
+		6.6,
+		rainbow(3),
+		nil
+	)
+	local screen = Build.block(
+		parent,
+		"ArcadeScreen",
+		{ x0 = r.x0 + 0.35, x1 = r.x1 - 0.35, z0 = r.z0 + 1.5, z1 = r.z0 + 1.62 },
+		3.3,
+		5.5,
+		Color3.fromRGB(80, 230, 200),
+		Enum.Material.Neon
+	)
+	soft(screen)
+	Build.smile(parent, CFrame.new(center.X, 4.4, r.z0 + 1.45), 1.5)
+	egg(parent, "ArcadeStick", CFrame.new(center.X - 0.6, 3, r.z0 + 0.8), Vector3.one * 0.45, rainbow(1))
+	egg(
+		parent,
+		"ArcadeButton",
+		CFrame.new(center.X + 0.4, 2.65, r.z0 + 0.8),
+		Vector3.new(0.4, 0.2, 0.4),
+		rainbow(4)
+	)
+	egg(
+		parent,
+		"ArcadeButton",
+		CFrame.new(center.X + 0.95, 2.65, r.z0 + 0.8),
+		Vector3.new(0.4, 0.2, 0.4),
+		rainbow(2)
+	)
+end
+
+local ATTRACTIONS = { gumballs, ballPit, rocket, clawMachine, arcade }
 
 -- Produsul-vedeta de la capatul unui rand, pe podium
 local function podium(parent: Instance, r: Layout.Rect, productId: string, color: Color3)
@@ -264,45 +307,6 @@ local function fruitFace(parent: Instance, at: Vector3, facing: Vector3, size: n
 end
 
 -- Obiectele care dau personalitate fiecarui magazin -----------------------
-
-local function cat(parent: Instance, at: Vector3)
-	local fur, light = Color3.fromRGB(255, 160, 70), Color3.fromRGB(255, 236, 210)
-	egg(parent, "Cat", CFrame.new(at + Vector3.new(0, 0.55, 0)), Vector3.new(1.1, 1, 1.9), fur)
-	egg(parent, "Cat", CFrame.new(at + Vector3.new(0, 1.15, -0.85)), Vector3.new(1.05, 0.95, 0.95), fur)
-	for side = -1, 1, 2 do
-		local ear = part(
-			parent,
-			"CatEar",
-			Vector3.new(0.12, 0.42, 0.4),
-			at + Vector3.new(side * 0.32, 1.7, -0.8),
-			fur,
-			nil
-		)
-		ear.Shape = Enum.PartType.Wedge
-		soft(ear)
-		egg(
-			parent,
-			"Cat",
-			CFrame.new(at + Vector3.new(side * 0.3, 0.2, -0.9)),
-			Vector3.new(0.36, 0.3, 0.6),
-			light
-		)
-	end
-	Build.smile(parent, CFrame.new(at + Vector3.new(0, 1.2, -1.3)), 0.72)
-	local tail = Instance.new("Model")
-	tail.Name = "CatTail"
-	tail.WorldPivot = CFrame.new(at + Vector3.new(0, 0.6, 0.9))
-	egg(
-		tail,
-		"Cat",
-		CFrame.new(at + Vector3.new(0.1, 1, 1.15)) * CFrame.Angles(math.rad(24), 0, 0),
-		Vector3.new(0.3, 1.3, 0.3),
-		fur
-	)
-	egg(tail, "Cat", CFrame.new(at + Vector3.new(0.1, 1.62, 1.4)), Vector3.new(0.34, 0.4, 0.34), light)
-	tail.Parent = parent
-	CollectionService:AddTag(tail, "Bob")
-end
 
 -- Sneaky, ratonul-mascota: masca de hot si coada in dungi
 local function raccoon(parent: Instance, at: Vector3, scale: number)
@@ -346,116 +350,7 @@ local function raccoon(parent: Instance, at: Vector3, scale: number)
 	ProductModels.place(parent, "gogoasa", frame * CFrame.new(0, 0.95 * scale, -1.05 * scale), scale * 0.8)
 end
 
-local function clouds(parent: Instance, layout: Layout.Layout)
-	for index = 1, math.floor(layout.width * layout.depth / 620) do
-		local x = (index * 41.3) % (layout.width - 14) + 7
-		local z = (index * 29.9) % (layout.depth - 16) + 8
-		local cloud = Instance.new("Model")
-		cloud.Name = "CloudPuff"
-		local at = Vector3.new(x, 12.2, z)
-		cloud.WorldPivot = CFrame.new(at)
-		for puff = -1, 1 do
-			local size = if puff == 0 then 3.4 else 2.3
-			egg(
-				cloud,
-				"Cloud",
-				CFrame.new(at + Vector3.new(puff * 1.5, if puff == 0 then 0.2 else -0.1, 0)),
-				Vector3.new(size, size * 0.62, size * 0.75),
-				WHITE
-			)
-		end
-		cloud.Parent = parent
-		CollectionService:AddTag(cloud, "Bob")
-	end
-end
-
-local PROPS: { [Layout.PropKind]: (parent: Instance, center: Vector3, r: Layout.Rect) -> () } = {
-	teddy = function(parent, center, r)
-		tube(parent, "Podium", center, r.x1 - r.x0, 0.6, rainbow(7))
-		ProductModels.place(parent, "ursulet", CFrame.new(center + Vector3.new(0, 0.6, 0)), 6.4)
-		local core = Build.block(
-			parent,
-			"TeddyBody",
-			{ x0 = r.x0 + 1.2, x1 = r.x1 - 1.2, z0 = r.z0 + 1.2, z1 = r.z1 - 1.2 },
-			0,
-			8.5,
-			WHITE,
-			nil
-		)
-		core.Transparency = 1
-		core.CastShadow = false
-	end,
-	arcade = function(parent, center, r)
-		local color = rainbow(math.floor(center.X) % 7 + 1)
-		Build.block(parent, "Arcade", r, 0, 2.6, color, nil)
-		Build.block(
-			parent,
-			"Arcade",
-			{ x0 = r.x0, x1 = r.x1, z0 = r.z0 + 1.6, z1 = r.z1 },
-			2.6,
-			6.4,
-			color,
-			nil
-		)
-		Build.block(
-			parent,
-			"Arcade",
-			{ x0 = r.x0, x1 = r.x1, z0 = r.z0 + 0.7, z1 = r.z1 },
-			5.7,
-			6.6,
-			rainbow(3),
-			nil
-		)
-		local screen = Build.block(
-			parent,
-			"ArcadeScreen",
-			{ x0 = r.x0 + 0.35, x1 = r.x1 - 0.35, z0 = r.z0 + 1.5, z1 = r.z0 + 1.62 },
-			3.3,
-			5.5,
-			Color3.fromRGB(80, 230, 200),
-			Enum.Material.Neon
-		)
-		soft(screen)
-		Build.smile(parent, CFrame.new(center.X, 4.4, r.z0 + 1.45), 1.5)
-		egg(parent, "ArcadeStick", CFrame.new(center.X - 0.6, 3, r.z0 + 0.8), Vector3.one * 0.45, rainbow(1))
-		egg(
-			parent,
-			"ArcadeButton",
-			CFrame.new(center.X + 0.4, 2.65, r.z0 + 0.8),
-			Vector3.new(0.4, 0.2, 0.4),
-			rainbow(4)
-		)
-		egg(
-			parent,
-			"ArcadeButton",
-			CFrame.new(center.X + 0.95, 2.65, r.z0 + 0.8),
-			Vector3.new(0.4, 0.2, 0.4),
-			rainbow(2)
-		)
-	end,
-	mannequin = function(parent, center)
-		-- alb si fara fata, ca sa nu fie luat drept client
-		local pale = Color3.fromRGB(245, 240, 235)
-		tube(parent, "MannequinBase", center, 2, 0.35, rainbow(5))
-		tube(parent, "Mannequin", center + Vector3.new(0, 0.35, 0), 0.25, 1.7, Color3.fromRGB(170, 175, 185))
-		egg(parent, "Mannequin", CFrame.new(center + Vector3.new(0, 5.35, 0)), Vector3.new(1, 1.2, 1), pale)
-		ProductModels.place(parent, "tricou", CFrame.new(center + Vector3.new(0, 1.9, 0)), 2.7)
-		ProductModels.place(parent, "ochelari", CFrame.new(center + Vector3.new(0, 4.62, -0.35)), 0.95)
-	end,
-	crate = function(parent, _, r)
-		local wood, frame = Color3.fromRGB(206, 154, 98), Color3.fromRGB(150, 100, 58)
-		for level = 0, 1 do
-			local y = level * 3
-			local shift = level * 0.25
-			local area = { x0 = r.x0 + shift, x1 = r.x1 - shift, z0 = r.z0 + shift, z1 = r.z1 - shift }
-			Build.block(parent, "Crate", area, y, y + 2.95, wood, Enum.Material.WoodPlanks)
-			for _, height in { y, y + 2.6 } do
-				local band =
-					{ x0 = area.x0 - 0.08, x1 = area.x1 + 0.08, z0 = area.z0 - 0.08, z1 = area.z1 + 0.08 }
-				soft(Build.block(parent, "CrateBand", band, height, height + 0.35, frame, Enum.Material.Wood))
-			end
-		end
-	end,
+local PROPS: { [string]: (parent: Instance, center: Vector3, r: Layout.Rect) -> () } = {
 	oven = function(parent, center, r)
 		Build.block(parent, "Oven", r, 0, 6.6, Color3.fromRGB(214, 96, 70), Enum.Material.Brick)
 		local mouth = Build.block(
@@ -476,9 +371,6 @@ local PROPS: { [Layout.PropKind]: (parent: Instance, center: Vector3, r: Layout.
 			CFrame.new(r.x0 - 0.9, 2.2, center.Z) * CFrame.Angles(0, math.pi / 2, 0),
 			1.2
 		)
-	end,
-	cat = function(parent, center)
-		cat(parent, center)
 	end,
 	raccoon = function(parent, center)
 		raccoon(parent, center, 1)
@@ -591,15 +483,27 @@ function Decor.store(parent: Instance, layout: Layout.Layout)
 	for _, item in layout.props do
 		local r = item.rect
 		local center = Vector3.new((r.x0 + r.x1) / 2, 0, (r.z0 + r.z1) / 2)
-		PROPS[item.kind](parent, center, r)
+		local make = PROPS[item.kind]
+		if make then
+			make(parent, center, r)
+		end
 	end
-	if layout.spec.plan == "corner" then
-		cat(parent, Vector3.new(6.5, 3.2, 18.4))
-	elseif layout.spec.plan == "market" then
-		raccoon(parent, Vector3.new(layout.entrance.x - 14, 0, -6), 1.5)
-	else
-		clouds(parent, layout)
-	end
+	raccoon(parent, Vector3.new(layout.entrance.x - 14, 0, -6), 1.5)
+
+	Jokes.note(
+		parent,
+		CFrame.lookAt(Vector3.new(0.12, 6.4, 31.2), Vector3.new(5, 6.4, 31.2)),
+		Vector2.new(4.6, 2.6),
+		"joke_nothieves"
+	)
+	Jokes.note(
+		parent,
+		CFrame.lookAt(Vector3.new(width - 0.12, 6.4, 69.5), Vector3.new(0, 6.4, 69.5)),
+		Vector2.new(4.4, 2.6),
+		"joke_wanted"
+	)
+	Jokes.palm(parent, Vector3.new(width - 1.8, 0, 20), 7, 3)
+	Jokes.palm(parent, Vector3.new(1.8, 0, 20), 7, -3)
 
 	-- stegulete peste coridoare si baloane la usi si la case
 	bunting(parent, Vector3.new(0.5, 12.6, 9.5), Vector3.new(width - 0.5, 12.6, 9.5))

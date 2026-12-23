@@ -13,6 +13,8 @@ local Strings = require(ReplicatedStorage.Shared.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Build = require(script.Parent.Build)
 local Decor = require(script.Parent.Decor)
+local Looks = require(script.Parent.Looks)
+local RealDecor = require(script.Parent.RealDecor)
 
 local rgb, part, decor, block, sign = Build.rgb, Build.part, Build.soft, Build.block, Build.sign
 
@@ -22,7 +24,6 @@ end
 
 local Store = {}
 
-local WALL_HEIGHT = 14
 -- Rafturi pana la umar: peste ele se vad capetele (stii unde e lumea), dar nu si mainile
 local SHELF_HEIGHT = 4.6
 local LEVELS = ProductModels.LEVELS
@@ -35,14 +36,14 @@ local curtains: { [number]: BasePart } = {}
 local gate: BasePart? = nil
 local anchors: { [number]: BasePart } = {}
 
-local function buildSlot(parent: Instance, slot: Layout.Slot)
+local function buildSlot(parent: Instance, slot: Layout.Slot, look: Looks.Look)
 	local product = Products.byId[slot.productId]
 	local outward = Vector3.new(slot.normal.x, 0, slot.normal.z)
 	local face = Vector3.new(slot.face.x, 0, slot.face.z)
 	local frame = CFrame.lookAt(face, face + outward)
 
 	-- eticheta de pe raft: numele produsului, in culoarea lui
-	local color = rgb(product.color)
+	local color, ink = look.label(rgb(product.color))
 	local tag = part(parent, "PriceTag", Vector3.new(4.2, 0.42, 0.08), Vector3.zero, color, nil)
 	local labelHeight = if slot.display == "table"
 		then ProductModels.TABLE_HEIGHT - 0.35
@@ -50,7 +51,7 @@ local function buildSlot(parent: Instance, slot: Layout.Slot)
 	tag.CFrame = frame * CFrame.new(0, labelHeight, -0.05)
 	decor(tag)
 	local name = if Config.Language == "ro" then product.ro else product.en
-	sign(tag, Enum.NormalId.Front, Strings.upper(name), color, Color3.new(1, 1, 1), 50)
+	sign(tag, Enum.NormalId.Front, Strings.upper(name), color, ink, 50)
 
 	-- Produsele le deseneaza clientul (Controllers/Shelves), ca serverul sa nu trimita mii de piese.
 	-- Ancora ii spune ce, unde si cate.
@@ -138,8 +139,9 @@ local function buildShelf(parent: Instance, r: Layout.Rect, tint: Color3, normal
 end
 
 local function buildShelves(parent: Instance, layout: Layout.Layout)
+	local look = Looks.of(layout.spec)
 	for _, shelf in layout.shelves do
-		local tint = Build.rainbow(shelf.tint)
+		local tint = look.shelf(shelf.tint)
 		if shelf.display == "table" then
 			buildTable(parent, shelf.rect, tint)
 		else
@@ -192,16 +194,19 @@ local function buildShell(parent: Instance, layout: Layout.Layout)
 	local spec = layout.spec
 	local floorColor, wallColor, accent = rgb(spec.floor), rgb(spec.wall), rgb(spec.accent)
 	local office = layout.office
+	local look = Looks.of(spec)
+	local WALL_HEIGHT = look.height
 
-	block(
+	local ground = block(
 		parent,
 		"Floor",
 		{ x0 = -1, z0 = -1, x1 = layout.width + 1, z1 = office.z1 + 1 },
 		-1,
 		0,
 		floorColor,
-		Enum.Material.Marble
+		look.floor
 	)
+	ground.Reflectance = look.shine
 	block(
 		parent,
 		"Sidewalk",
@@ -250,7 +255,7 @@ local function buildShell(parent: Instance, layout: Layout.Layout)
 		{ x0 = -1, z0 = -1, x1 = layout.width + 1, z1 = office.z1 + 1 },
 		WALL_HEIGHT,
 		WALL_HEIGHT + 1,
-		Color3.fromRGB(245, 245, 245),
+		look.ceiling,
 		nil
 	)
 
@@ -263,7 +268,7 @@ local function buildShell(parent: Instance, layout: Layout.Layout)
 			r,
 			0,
 			if cabin then 8 else WALL_HEIGHT,
-			if cabin then Color3.fromRGB(255, 226, 240) else wallColor,
+			if cabin then look.cabin else wallColor,
 			nil
 		)
 	end
@@ -329,9 +334,9 @@ local function buildShell(parent: Instance, layout: Layout.Layout)
 	local board = block(
 		parent,
 		"StoreSign",
-		{ x0 = middle - 14, z0 = -1.6, x1 = middle + 14, z1 = -1 },
-		9.6,
-		13.4,
+		{ x0 = middle - look.storeSign.width / 2, z0 = -1.6, x1 = middle + look.storeSign.width / 2, z1 = -1 },
+		look.storeSign.bottom,
+		look.storeSign.top,
 		accent,
 		nil
 	)
@@ -379,10 +384,12 @@ local function buildShell(parent: Instance, layout: Layout.Layout)
 end
 
 local function buildRegisters(parent: Instance, layout: Layout.Layout)
+	local look = Looks.of(layout.spec)
 	for _, register in layout.registers do
-		local accent = Build.rainbow(register.id * 2 - 1)
+		local body, accent = look.shelf(register.id * 2 - 1), look.sign(register.id * 2 - 1)
+		local ink = Looks.ink(accent)
 		local r = register.counter
-		block(parent, "Counter", r, 0, 3.1, accent, nil)
+		block(parent, "Counter", r, 0, 3.1, body, nil)
 		block(
 			parent,
 			"Belt",
@@ -421,20 +428,8 @@ local function buildRegisters(parent: Instance, layout: Layout.Layout)
 			nil
 		)
 		decor(plate)
-		sign(
-			plate,
-			Enum.NormalId.Back,
-			text("sign_register", { index = register.id }),
-			accent,
-			Color3.new(1, 1, 1)
-		)
-		sign(
-			plate,
-			Enum.NormalId.Front,
-			text("sign_register", { index = register.id }),
-			accent,
-			Color3.new(1, 1, 1)
-		)
+		sign(plate, Enum.NormalId.Back, text("sign_register", { index = register.id }), accent, ink)
+		sign(plate, Enum.NormalId.Front, text("sign_register", { index = register.id }), accent, ink)
 
 		local anchor = part(
 			parent,
@@ -458,9 +453,10 @@ end
 
 -- Cabinele de proba: oglinda, preș si o perdea care se trage cand e cineva inauntru
 local function buildCabins(parent: Instance, layout: Layout.Layout)
+	local look = Looks.of(layout.spec)
 	for _, cabin in layout.cabins do
 		local r = cabin.rect
-		local tint = Build.rainbow(cabin.id * 2)
+		local tint = look.sign(cabin.id * 2)
 		local mirror = block(
 			parent,
 			"Mirror",
@@ -541,14 +537,15 @@ local function buildCabins(parent: Instance, layout: Layout.Layout)
 end
 
 local function buildCeilingDetails(parent: Instance, layout: Layout.Layout)
+	local look = Looks.of(layout.spec)
 	local columns = math.max(2, math.floor(layout.width / 17))
 	local rows = math.max(2, math.floor(layout.depth / 17))
 	local function light(x: number, z: number)
 		local panel = part(
 			parent,
 			"CeilingLight",
-			Vector3.new(5, 0.2, 2),
-			Vector3.new(x, WALL_HEIGHT - 0.1, z),
+			look.lamp,
+			Vector3.new(x, look.height - look.lampDrop, z),
 			Color3.fromRGB(255, 252, 240),
 			Enum.Material.Neon
 		)
@@ -556,7 +553,7 @@ local function buildCeilingDetails(parent: Instance, layout: Layout.Layout)
 		local lamp = Instance.new("SurfaceLight")
 		lamp.Face = Enum.NormalId.Bottom
 		lamp.Angle = 150
-		lamp.Range = 22
+		lamp.Range = look.lampRange
 		lamp.Brightness = 1.1
 		lamp.Shadows = false
 		lamp.Parent = panel
@@ -571,21 +568,22 @@ local function buildCeilingDetails(parent: Instance, layout: Layout.Layout)
 
 	-- camerele de supraveghere: shopkeeper-ul se uita prin ele
 	local w, d = layout.width, layout.depth
+	local high = math.min(12.5, look.height - 1.1)
 	local cameras: { { at: Vector3, look: Vector3 } } = {
-		{ at = Vector3.new(1.5, 12.5, 1.5), look = Vector3.new(w * 0.45, 0, 24) },
-		{ at = Vector3.new(w - 1.5, 12.5, 28), look = Vector3.new(w * 0.35, 0, d * 0.62) },
-		{ at = Vector3.new(1.5, 12.5, d - 4), look = Vector3.new(w * 0.65, 0, d * 0.55) },
-		{ at = Vector3.new(w - 1.5, 12.5, d - 4), look = Vector3.new(w * 0.4, 0, d * 0.75) },
+		{ at = Vector3.new(1.5, high, 1.5), look = Vector3.new(w * 0.45, 0, 24) },
+		{ at = Vector3.new(w - 1.5, high, 28), look = Vector3.new(w * 0.35, 0, d * 0.62) },
+		{ at = Vector3.new(1.5, high, d - 4), look = Vector3.new(w * 0.65, 0, d * 0.55) },
+		{ at = Vector3.new(w - 1.5, high, d - 4), look = Vector3.new(w * 0.4, 0, d * 0.75) },
 	}
 	if w > 90 then
 		-- magazinele late au nevoie de ochi si in aripa din dreapta
 		table.insert(
 			cameras,
-			{ at = Vector3.new(w * 0.58, 12.5, 26), look = Vector3.new(w * 0.86, 0, d * 0.52) }
+			{ at = Vector3.new(w * 0.58, high, 26), look = Vector3.new(w * 0.86, 0, d * 0.52) }
 		)
 		table.insert(
 			cameras,
-			{ at = Vector3.new(w * 0.58, 12.5, d - 6), look = Vector3.new(w * 0.86, 0, d * 0.68) }
+			{ at = Vector3.new(w * 0.58, high, d - 6), look = Vector3.new(w * 0.86, 0, d * 0.68) }
 		)
 	end
 	for index, camera in cameras do
@@ -598,7 +596,7 @@ local function buildCeilingDetails(parent: Instance, layout: Layout.Layout)
 	end
 end
 
--- Vitrine, copertina, plante, afise. Partea vesela e in Decor.
+-- Vitrine, copertina, plante si afise pentru magazinul vesel. Partea amuzanta e in Decor.
 local function buildFittings(parent: Instance, layout: Layout.Layout, accent: Color3)
 	local white = Color3.new(1, 1, 1)
 	local width, depth = layout.width, layout.depth
@@ -746,17 +744,21 @@ function Store.build(layout: Layout.Layout): Model
 	Store.destroy()
 	local root = Instance.new("Model")
 	root.Name = "Store"
-	local accent = rgb(layout.spec.accent)
+	local accent, look = rgb(layout.spec.accent), Looks.of(layout.spec)
 	buildShell(root, layout)
 	buildShelves(root, layout)
 	for _, slot in layout.slots do
-		buildSlot(root, slot)
+		buildSlot(root, slot, look)
 	end
 	buildRegisters(root, layout)
-	buildFittings(root, layout, accent)
 	buildCabins(root, layout)
 	buildCeilingDetails(root, layout)
-	Decor.store(root, layout)
+	if layout.spec.style == "fun" then
+		buildFittings(root, layout, accent)
+		Decor.store(root, layout)
+	else
+		RealDecor.store(root, layout)
+	end
 	root.Parent = workspace
 	model = root
 	currentLayout = layout
