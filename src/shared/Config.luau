@@ -8,7 +8,7 @@ return {
 		Intermission = 20, -- pauza + vot pentru harta
 		Prep = 12, -- hotii se amesteca in multime, shopkeeper-ul e inchis in birou
 		Duration = 300,
-		Results = 12,
+		Results = 15, -- scena cu castigatorii
 		PlayersPerShopkeeper = 8, -- 1 shopkeeper la fiecare 8 jucatori
 		MinThieves = 3, -- daca sunt mai putini oameni, completeaza cu hoti-boti
 		EscapeShareToWin = 0.5, -- hotii castiga daca macar jumatate scapa

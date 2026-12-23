@@ -32,6 +32,13 @@ export type TextArgs = { [string]: string | number }
 export type ResultRow = { name: string, role: Role, reward: number, bot: boolean }
 export type Results = { winner: Side, reason: string, rows: { ResultRow } }
 
-export type ProfileView = { coins: number, wins: number, owned: { [string]: boolean }, uniform: string }
+export type ProfileView = {
+	coins: number,
+	wins: number,
+	owned: { [string]: boolean },
+	uniform: string,
+	emotes: { [string]: boolean },
+	emote: string,
+}
 
 return nil

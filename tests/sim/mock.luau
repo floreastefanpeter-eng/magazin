@@ -135,11 +135,14 @@ function Mock.new(options)
 		ModuleScript = "LuaSourceContainer",
 		Shirt = "Clothing",
 		Pants = "Clothing",
+		Motor6D = "JointInstance",
+		Weld = "JointInstance",
 	}
 	local EVENTS = {
 		ChildAdded = true,
 		ChildRemoved = true,
 		Destroying = true,
+		RenderStepped = true,
 		Died = true,
 		Triggered = true,
 		Activated = true,
@@ -153,7 +156,7 @@ function Mock.new(options)
 	}
 	local methods = {}
 	local meta = {}
-	local tagged, tagAdded = {}, {}
+	local tagged, tagAdded, tagRemoved = {}, {}, {}
 
 	local function create(class, props)
 		local data = {
@@ -180,6 +183,8 @@ function Mock.new(options)
 		},
 		Humanoid = { WalkSpeed = 16, HipHeight = 2, PlatformStand = false, Health = 100 },
 		Sound = { IsPlaying = false },
+		Weld = { C0 = CFrame.new(), C1 = CFrame.new() },
+		Motor6D = { C0 = CFrame.new(), C1 = CFrame.new() },
 		GuiObject = {},
 	}
 	meta.__index = function(self, key)
@@ -218,7 +223,14 @@ function Mock.new(options)
 				return child
 			end
 		end
-		if key == "Character" or key == "Adornee" or key == "PrimaryPart" or key == "Attachment0" then
+		if
+			key == "Character"
+			or key == "Adornee"
+			or key == "PrimaryPart"
+			or key == "Attachment0"
+			or key == "Part0"
+			or key == "Part1"
+		then
 			return nil
 		end
 		if key == "AbsoluteSize" then
@@ -326,8 +338,21 @@ function Mock.new(options)
 		end
 		return nil
 	end
-	function methods.WaitForChild(self, name)
-		return self:FindFirstChild(name) or error(`WaitForChild: {name} lipseste din {self.Name}`, 2)
+	function methods.WaitForChild(self, name, timeout)
+		local finish = world.time + (timeout or 5)
+		while true do
+			local found = self:FindFirstChild(name)
+			if found then
+				return found
+			end
+			if world.time >= finish then
+				if timeout then
+					return nil
+				end
+				error(`WaitForChild: {name} lipseste din {self.Name}`, 2)
+			end
+			task.wait(0.1)
+		end
 	end
 	function methods.FindFirstChildOfClass(self, class)
 		for _, child in self._.children do
@@ -365,6 +390,9 @@ function Mock.new(options)
 		for tag in self._.tags do
 			if tagged[tag] then
 				tagged[tag][self] = nil
+				if tagRemoved[tag] then
+					tagRemoved[tag]:Fire(self)
+				end
 			end
 		end
 	end
@@ -380,7 +408,15 @@ function Mock.new(options)
 			end
 			return twin
 		end
-		return copy(self)
+		local result = copy(self)
+		for _, twin in map do
+			for key, value in twin._.props do
+				if type(value) == "table" and map[value] then
+					twin._.props[key] = map[value] -- Part0/Part1 arata spre piesele din copie
+				end
+			end
+		end
+		return result
 	end
 	function methods.SetAttribute(self, name, value)
 		self._.attributes[name] = value
@@ -525,30 +561,53 @@ function Mock.new(options)
 	end)
 
 	local roster = {}
+	-- Proportiile corpului R15 cu blocuri: centrul si marimea fiecarei piese, fata de trunchi
+	local LIMBS = {
+		HumanoidRootPart = { { 0, 0, 0 }, { 2, 2, 1 } },
+		LowerTorso = { { 0, -0.8, 0 }, { 2, 0.4, 1 } },
+		UpperTorso = { { 0, 0.2, 0 }, { 2, 1.6, 1 } },
+		Head = { { 0, 1.6, 0 }, { 1.2, 1.2, 1.2 } },
+	}
+	local JOINTS = {
+		Root = { "HumanoidRootPart", "LowerTorso", { 0, -1, 0 } },
+		Waist = { "LowerTorso", "UpperTorso", { 0, -0.6, 0 } },
+		Neck = { "UpperTorso", "Head", { 0, 1, 0 } },
+	}
+	for name, side in { Right = 1, Left = -1 } do
+		LIMBS[name .. "UpperArm"] = { { side * 1.5, 0.37, 0 }, { 1, 1.17, 1 } }
+		LIMBS[name .. "LowerArm"] = { { side * 1.5, -0.35, 0 }, { 1, 1.05, 1 } }
+		LIMBS[name .. "Hand"] = { { side * 1.5, -0.95, 0 }, { 1, 0.3, 1 } }
+		LIMBS[name .. "UpperLeg"] = { { side * 0.5, -1.35, 0 }, { 1, 1.2, 1 } }
+		LIMBS[name .. "LowerLeg"] = { { side * 0.5, -2.1, 0 }, { 1, 1.2, 1 } }
+		LIMBS[name .. "Foot"] = { { side * 0.5, -2.85, 0 }, { 1, 0.3, 1 } }
+		JOINTS[name .. "Shoulder"] = { "UpperTorso", name .. "UpperArm", { side * 1, 0.76, 0 } }
+		JOINTS[name .. "Elbow"] = { name .. "UpperArm", name .. "LowerArm", { side * 1.5, 0, 0 } }
+		JOINTS[name .. "Wrist"] = { name .. "LowerArm", name .. "Hand", { side * 1.5, -0.85, 0 } }
+		JOINTS[name .. "Hip"] = { "LowerTorso", name .. "UpperLeg", { side * 0.5, -1, 0 } }
+		JOINTS[name .. "Knee"] = { name .. "UpperLeg", name .. "LowerLeg", { side * 0.5, -1.7, 0 } }
+		JOINTS[name .. "Ankle"] = { name .. "LowerLeg", name .. "Foot", { side * 0.5, -2.7, 0 } }
+	end
 	local function buildRig()
 		local model = create("Model")
-		local sizes = {
-			HumanoidRootPart = Vector3.new(2, 2, 1),
-			Head = Vector3.new(1.2, 1.2, 1.2),
-			UpperTorso = Vector3.new(2, 1.6, 1),
-			LowerTorso = Vector3.new(2, 0.4, 1),
-			LeftHand = Vector3.new(1, 0.3, 1),
-			RightHand = Vector3.new(1, 0.3, 1),
-		}
-		for _, side in { "Left", "Right" } do
-			for _, limb in { "UpperArm", "LowerArm", "UpperLeg", "LowerLeg", "Foot" } do
-				sizes[side .. limb] = Vector3.new(1, 1.2, 1)
-			end
+		for name, limb in LIMBS do
+			local item = create("MeshPart", {
+				Size = Vector3.new(limb[2][1], limb[2][2], limb[2][3]),
+				CFrame = CFrame.new(limb[1][1], limb[1][2], limb[1][3]),
+			})
+			item.Name = name
+			item.Parent = model
 		end
-		for name, size in sizes do
-			local limb = create("MeshPart", { Size = size })
-			limb.Name = name
-			limb.Parent = model
-		end
-		for _, name in { "RightShoulder", "RightElbow", "LeftShoulder", "Waist", "Neck" } do
-			local joint = create("Motor6D", { C0 = CFrame.new() })
+		for name, link in JOINTS do
+			local parent, child = LIMBS[link[1]][1], LIMBS[link[2]][1]
+			local at = link[3]
+			local joint = create("Motor6D", {
+				C0 = CFrame.new(at[1] - parent[1], at[2] - parent[2], at[3] - parent[3]),
+				C1 = CFrame.new(at[1] - child[1], at[2] - child[2], at[3] - child[3]),
+			})
 			joint.Name = name
-			joint.Parent = model.UpperTorso
+			joint.Part0 = model[link[1]]
+			joint.Part1 = model[link[2]]
+			joint.Parent = model[link[2]]
 		end
 		create("BodyColors").Parent = model
 		create("LocalScript").Parent = model
@@ -615,8 +674,9 @@ function Mock.new(options)
 			end
 			return result
 		end,
-		GetInstanceRemovedSignal = function()
-			return newSignal()
+		GetInstanceRemovedSignal = function(_, tag)
+			tagRemoved[tag] = tagRemoved[tag] or newSignal()
+			return tagRemoved[tag]
 		end,
 		GetInstanceAddedSignal = function(_, tag)
 			tagAdded[tag] = tagAdded[tag] or newSignal()
@@ -778,6 +838,7 @@ function Mock.new(options)
 				world.time = nextPhysics
 				lastPhysics = nextPhysics
 				physics(0.05)
+				services.RunService.RenderStepped:Fire(0.05)
 				if until_ and until_() then
 					return true
 				end

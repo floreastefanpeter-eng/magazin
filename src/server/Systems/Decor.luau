@@ -548,4 +548,94 @@ function Decor.lobby(parent: Instance, center: Vector3)
 	Build.smile(parent, sun * CFrame.new(0, 0, -3), 15)
 end
 
+-- Scena castigatorilor. Se vede doar prin camera ei, deci are doar fata.
+function Decor.stage(parent: Instance, center: Vector3)
+	local stage = Instance.new("Model")
+	stage.Name = "Stage"
+	local function at(x: number, y: number, z: number): Vector3
+		return center + Vector3.new(x, y, z)
+	end
+	part(stage, "StageFloor", Vector3.new(46, 1.5, 18), at(0, 0.75, -2), Color3.fromRGB(94, 60, 170), nil)
+	for index = 0, 10 do
+		local tile = part(
+			stage,
+			"StageTile",
+			Vector3.new(4, 0.08, 17),
+			at((index - 5) * 4.1, 1.53, -2),
+			pastel(rainbow(index + 1), 0.25),
+			nil
+		)
+		soft(tile)
+	end
+	part(stage, "Ground", Vector3.new(160, 1, 90), at(0, -0.5, 10), Color3.fromRGB(58, 38, 112), nil)
+
+	-- fundal: raze de curcubeu care pornesc din spatele castigatorilor
+	part(stage, "Backdrop", Vector3.new(110, 60, 1), at(0, 25, -16), Color3.fromRGB(72, 46, 150), nil)
+	for index = 0, 12 do
+		local ray = part(stage, "Ray", Vector3.new(3.4, 46, 0.3), Vector3.zero, rainbow(index + 1), nil)
+		ray.CFrame = CFrame.new(at(0, 3, -15.2 + index * 0.05)) -- decalate, ca sa nu palpaie
+			* CFrame.Angles(0, 0, math.rad((index - 6) * 14))
+			* CFrame.new(0, 25, 0)
+		soft(ray)
+	end
+	-- cortina
+	for side = -1, 1, 2 do
+		for fold = 0, 4 do
+			local cloth = part(
+				stage,
+				"Curtain",
+				Vector3.new(34, 3, 3),
+				Vector3.zero,
+				Color3.fromRGB(226, 44, 66 + fold % 2 * 18),
+				nil
+			)
+			cloth.Shape = Enum.PartType.Cylinder
+			cloth.CFrame = CFrame.new(at(side * (17.5 + fold * 2.4), 17, -12 + fold * 0.9))
+				* CFrame.Angles(0, 0, math.rad(90))
+			soft(cloth)
+		end
+		bunch(stage, at(side * 15.5, 1.5, -7), 2 + side, 5)
+		tube(stage, "Podium", at(side * 13, 1.5, -9.5), 5, 1, rainbow(4 + side))
+		local prize = ProductModels.place(
+			stage,
+			if side < 0 then "inghetata" else "lapte",
+			CFrame.new(at(side * 13, 2.5, -9.5)) * CFrame.Angles(0, math.pi, 0),
+			3.4
+		)
+		CollectionService:AddTag(prize, "Spin")
+	end
+	local board = part(stage, "WinnersSign", Vector3.new(20, 3.4, 0.5), at(0, 13.4, -12), rainbow(3), nil)
+	soft(board)
+	Build.sign(board, Enum.NormalId.Back, text("sign_winners"), rainbow(3), Color3.fromRGB(200, 30, 60))
+	for index = 0, 14 do
+		-- beculete in jurul firmei
+		for _, y in { 11.4, 15.4 } do
+			local bulb = egg(
+				stage,
+				"Bulb",
+				CFrame.new(at((index - 7) * 1.46, y, -11.6)),
+				Vector3.one * 0.55,
+				Color3.fromRGB(255, 244, 200)
+			)
+			bulb.Material = Enum.Material.Neon
+		end
+	end
+	for index = -1, 1 do
+		local lamp = part(stage, "StageLamp", Vector3.one, at(index * 9, 15, 9), WHITE, nil)
+		lamp.Transparency = 1
+		soft(lamp)
+		local light = Instance.new("PointLight")
+		light.Range = 34
+		light.Brightness = 1.3
+		light.Parent = lamp
+	end
+	-- camera: castigatorii in stanga-centru, ca tabelul cu rezultate sa incapa in dreapta
+	local camera = part(stage, "StageCamera", Vector3.one, at(5, 7, 23), WHITE, nil)
+	camera.CFrame = CFrame.lookAt(at(5, 7, 23), at(5, 5.6, 0))
+	camera.Transparency = 1
+	soft(camera)
+	CollectionService:AddTag(camera, "StageCamera")
+	stage.Parent = parent
+end
+
 return Decor

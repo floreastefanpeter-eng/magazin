@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Emotes = require(ReplicatedStorage.Shared.Emotes)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local Maps = require(ReplicatedStorage.Shared.Maps)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -18,6 +19,7 @@ local GuardBot = require(script.Parent.GuardBot)
 local PlayerData = require(script.Parent.PlayerData)
 local Shopkeepers = require(script.Parent.Shopkeepers)
 local Shoppers = require(script.Parent.Shoppers)
+local Stage = require(script.Parent.Stage)
 local Store = require(script.Parent.Store)
 local StoreEvents = require(script.Parent.StoreEvents)
 
@@ -28,6 +30,7 @@ type Entry = {
 	role: Types.Role,
 	stashed: number,
 	catches: number,
+	outfit: Outfits.Outfit?, -- cu ce era imbracat, pentru scena de la final
 }
 
 local Round = {}
@@ -226,8 +229,16 @@ local function onCaught(shopper: Shoppers.Shopper, keeper: Shopkeepers.Keeper)
 	end
 end
 
-local function addBotEntry(name: string, side: Types.Side, role: Types.Role)
-	table.insert(entries, { name = name, player = nil, side = side, role = role, stashed = 0, catches = 0 })
+local function addBotEntry(name: string, side: Types.Side, role: Types.Role, outfit: Outfits.Outfit)
+	table.insert(entries, {
+		name = name,
+		player = nil,
+		side = side,
+		role = role,
+		stashed = 0,
+		catches = 0,
+		outfit = outfit,
+	})
 end
 
 local function assignRoles(layout: Layout.Layout)
@@ -263,10 +274,12 @@ local function assignRoles(layout: Layout.Layout)
 			lastTurn[player.UserId] = roundNumber
 			keeperCount += 1
 			local spot = desk + Vector3.new((keeperCount - 1) * 4, 0, 0)
-			Shopkeepers.spawn(player, entry.name, PlayerData.uniform(player), spot, door)
+			local outfit = PlayerData.uniform(player)
+			entry.outfit = outfit
+			Shopkeepers.spawn(player, entry.name, outfit, spot, door)
 		else
 			local spot = randomStand(layout)
-			Shoppers.spawn({
+			local shopper = Shoppers.spawn({
 				kind = "player",
 				player = player,
 				name = entry.name,
@@ -274,19 +287,22 @@ local function assignRoles(layout: Layout.Layout)
 				lookAt = spot + Vector3.new(math.random() - 0.5, 0, math.random() - 0.5),
 				list = ShoppingList.generate(layout, layout.spec.listSize, math.random),
 			})
+			entry.outfit = shopper.outfit
 		end
 	end
 
 	local names = Layout.shuffle(BOT_NAMES, math.random)
 	for index = 1, roster.botThieves do
 		local name = `{names[(index - 1) % #names + 1]} (bot)`
-		addBotEntry(name, "thieves", "thief")
-		Brains.addThief(layout, name, ShoppingList.generate(layout, layout.spec.listSize, math.random))
+		local list = ShoppingList.generate(layout, layout.spec.listSize, math.random)
+		local shopper = Brains.addThief(layout, name, list)
+		addBotEntry(name, "thieves", "thief", shopper.outfit)
 	end
 	if roster.botShopkeeper then
 		local name = Strings.get(Config.Language, "bot_shopkeeper")
-		addBotEntry(name, "shopkeeper", "shopkeeper")
-		local keeper = Shopkeepers.spawn(nil, name, Outfits.uniforms[1].outfit, desk, door)
+		local outfit = Outfits.uniforms[1].outfit
+		addBotEntry(name, "shopkeeper", "shopkeeper", outfit)
+		local keeper = Shopkeepers.spawn(nil, name, outfit, desk, door)
 		GuardBot.run(keeper, layout)
 	end
 	thievesTotal = #Shoppers.activeThieves()
@@ -318,6 +334,27 @@ local function checkDoors(layout: Layout.Layout)
 	end
 end
 
+-- Pe scena urca echipa castigatoare: hotii scapati (sau toti, daca shopkeeper-ul a fost concediat)
+local function applaud(winner: Types.Side)
+	local anyEscaped = thievesEscaped > 0
+	local performers: { Stage.Performer } = {}
+	for _, entry in entries do
+		local present = not entry.player or entry.player.Parent ~= nil
+		local deserves = entry.side == winner
+			and (winner == "shopkeeper" or not anyEscaped or entry.role == "escaped")
+		local outfit = entry.outfit
+		if present and deserves and outfit then
+			local emote = if entry.player
+				then PlayerData.emote(entry.player)
+				else Emotes.list[math.random(#Emotes.list)].id
+			local performer = { name = entry.name, outfit = outfit, emote = emote }
+			-- jucatorii in fata botilor, ca sa prinda loc
+			table.insert(performers, if entry.player then 1 else #performers + 1, performer)
+		end
+	end
+	Stage.show(performers)
+end
+
 local function finish(winner: Types.Side, reason: string)
 	local rows: { Types.ResultRow } = {}
 	for _, entry in entries do
@@ -339,11 +376,13 @@ local function finish(winner: Types.Side, reason: string)
 		end
 	end
 	local results: Types.Results = { winner = winner, reason = reason, rows = rows }
+	applaud(winner)
 	Net.toAll("Results", results)
 end
 
 local function cleanUp()
 	Shopkeepers.armed = false
+	Stage.clear()
 	Brains.clear()
 	Shoppers.clear()
 	Shopkeepers.reset()

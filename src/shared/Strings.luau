@@ -42,6 +42,20 @@ local entries: { [string]: Entry } = {
 	action_sprint = { ro = "Fugi", en = "Run" },
 	action_cameras = { ro = "Camere", en = "Cameras" },
 	action_close = { ro = "Închide", en = "Close" },
+	action_emotes = { ro = "Emote-uri", en = "Emotes" },
+	emote_buy = { ro = "Cumpără · {count} lei", en = "Buy · {count} coins" },
+	emote_use = { ro = "Folosește", en = "Use this one" },
+	emote_using = { ro = "Ales", en = "In use" },
+	emote_free = { ro = "Gratis", en = "Free" },
+	emote_owned = { ro = "Al tău", en = "Owned" },
+	emote_hint = {
+		ro = "Îl vede toată lumea când câștigi runda.",
+		en = "Everyone sees it when you win a round.",
+	},
+	toast_bought_emote = {
+		ro = "Emote cumpărat! Câștigă o rundă ca să-l arăți.",
+		en = "Emote bought! Win a round to show it off.",
+	},
 	action_wardrobe = { ro = "Uniforme", en = "Uniforms" },
 	camera_name = { ro = "CAMERA {index}/{count}", en = "CAMERA {index}/{count}" },
 
@@ -118,6 +132,7 @@ local entries: { [string]: Entry } = {
 	sign_exit = { ro = "IEȘIRE", en = "EXIT" },
 	sign_entrance = { ro = "INTRARE", en = "ENTRANCE" },
 	sign_register = { ro = "CASA {index}", en = "CHECKOUT {index}" },
+	sign_winners = { ro = "CÂȘTIGĂTORII", en = "WINNERS" },
 	sign_play = { ro = "HAI LA JOACĂ!", en = "PLAY ZONE" },
 	sign_offer_1 = { ro = "OFERTĂ", en = "SALE" },
 	sign_offer_2 = { ro = "1+1 GRATIS", en = "BUY 1 GET 1" },

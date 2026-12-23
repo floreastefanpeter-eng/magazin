@@ -22,6 +22,7 @@ export type Shopper = {
 	kind: Kind,
 	player: Player?,
 	name: string,
+	outfit: Outfits.Outfit,
 	model: Model,
 	humanoid: Humanoid,
 	root: BasePart,
@@ -74,7 +75,8 @@ local function nextOutfit(): Outfits.Outfit
 end
 
 function Shoppers.spawn(options: SpawnOptions): Shopper
-	local model = Characters.create(nextOutfit(), options.position, options.lookAt, true)
+	local outfit = nextOutfit()
+	local model = Characters.create(outfit, options.position, options.lookAt, true)
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
 	model.Parent = workspace
@@ -84,6 +86,7 @@ function Shoppers.spawn(options: SpawnOptions): Shopper
 		kind = options.kind,
 		player = options.player,
 		name = options.name,
+		outfit = outfit,
 		model = model,
 		humanoid = humanoid,
 		root = root,

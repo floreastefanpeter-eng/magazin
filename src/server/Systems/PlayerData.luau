@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Emotes = require(ReplicatedStorage.Shared.Emotes)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Outfits = require(ReplicatedStorage.Shared.Outfits)
 local Strings = require(ReplicatedStorage.Shared.Strings)
@@ -20,6 +21,8 @@ type Profile = {
 	wins: number,
 	owned: { [string]: boolean },
 	uniform: string,
+	emotes: { [string]: boolean },
+	emote: string,
 }
 type Stored = { data: Profile?, lock: { id: string, time: number }? }
 type Session = { profile: Profile, persistent: boolean }
@@ -34,7 +37,15 @@ local sessions: { [Player]: Session } = {}
 local store: DataStore? = nil
 
 local function newProfile(): Profile
-	return { version = VERSION, coins = 0, wins = 0, owned = { clasic = true }, uniform = "clasic" }
+	return {
+		version = VERSION,
+		coins = 0,
+		wins = 0,
+		owned = { clasic = true },
+		uniform = "clasic",
+		emotes = { [Emotes.default] = true },
+		emote = Emotes.default,
+	}
 end
 
 -- Datele vechi sau stricate nu au voie sa crape jocul
@@ -58,6 +69,17 @@ local function sanitize(raw: any): Profile
 	end
 	if typeof(raw.uniform) == "string" and profile.owned[raw.uniform] then
 		profile.uniform = raw.uniform
+	end
+	-- cine a jucat inainte sa existe emote-urile nu are campurile astea
+	if typeof(raw.emotes) == "table" then
+		for id in raw.emotes do
+			if Emotes.byId[id] then
+				profile.emotes[id] = true
+			end
+		end
+	end
+	if typeof(raw.emote) == "string" and profile.emotes[raw.emote] then
+		profile.emote = raw.emote
 	end
 	return profile
 end
@@ -142,6 +164,8 @@ local function publish(player: Player, session: Session)
 		wins = profile.wins,
 		owned = profile.owned,
 		uniform = profile.uniform,
+		emotes = profile.emotes,
+		emote = profile.emote,
 	}
 	Net.toPlayer(player, "Profile", view)
 	local stats = player:FindFirstChild("leaderstats")
@@ -218,25 +242,53 @@ function PlayerData.uniform(player: Player): Outfits.Outfit
 	return (Outfits.uniformById[id] or Outfits.uniforms[1]).outfit
 end
 
+function PlayerData.emote(player: Player): string
+	local session = sessions[player]
+	return if session then session.profile.emote else Emotes.default
+end
+
+export type Purchase = "bought" | "equipped" | "poor" | "invalid"
+
+-- Pretul vine mereu din lista serverului, niciodata de la client
+local function purchase(profile: Profile, owned: { [string]: boolean }, id: string, price: number): Purchase
+	if owned[id] then
+		return "equipped"
+	end
+	if profile.coins < price then
+		return "poor"
+	end
+	profile.coins -= price
+	owned[id] = true
+	return "bought"
+end
+
 -- Cumpara daca nu o are, apoi o imbraca
-function PlayerData.chooseUniform(player: Player, id: string): "bought" | "equipped" | "poor" | "invalid"
+function PlayerData.chooseUniform(player: Player, id: string): Purchase
 	local session, uniform = sessions[player], Outfits.uniformById[id]
 	if not session or not uniform then
 		return "invalid"
 	end
 	local profile = session.profile
-	local bought = false
-	if not profile.owned[id] then
-		if profile.coins < uniform.price then
-			return "poor"
-		end
-		profile.coins -= uniform.price
-		profile.owned[id] = true
-		bought = true
+	local outcome = purchase(profile, profile.owned, id, uniform.price)
+	if outcome ~= "poor" then
+		profile.uniform = id
+		publish(player, session)
 	end
-	profile.uniform = id
-	publish(player, session)
-	return if bought then "bought" else "equipped"
+	return outcome
+end
+
+function PlayerData.chooseEmote(player: Player, id: string): Purchase
+	local session, emote = sessions[player], Emotes.byId[id]
+	if not session or not emote then
+		return "invalid"
+	end
+	local profile = session.profile
+	local outcome = purchase(profile, profile.emotes, id, emote.price)
+	if outcome ~= "poor" then
+		profile.emote = id
+		publish(player, session)
+	end
+	return outcome
 end
 
 function PlayerData.init()
@@ -249,17 +301,21 @@ function PlayerData.init()
 		warn("[PlayerData] fara salvare (publica jocul si activeaza API Services): " .. tostring(result))
 	end
 
-	Net.on("Uniform", 3, 5, function(player, id)
-		if typeof(id) ~= "string" then
-			return
-		end
-		local outcome = PlayerData.chooseUniform(player, id)
-		if outcome == "bought" then
-			Net.toPlayer(player, "Toast", "toast_bought", {}, "good")
-		elseif outcome == "poor" then
-			Net.toPlayer(player, "Toast", "toast_poor", {}, "bad")
-		end
-	end)
+	local function shop(name: "Uniform" | "Emote", choose: (Player, string) -> Purchase, thanks: string)
+		Net.on(name, 3, 5, function(player, id)
+			if typeof(id) ~= "string" then
+				return
+			end
+			local outcome = choose(player, id)
+			if outcome == "bought" then
+				Net.toPlayer(player, "Toast", thanks, {}, "good")
+			elseif outcome == "poor" then
+				Net.toPlayer(player, "Toast", "toast_poor", {}, "bad")
+			end
+		end)
+	end
+	shop("Uniform", PlayerData.chooseUniform, "toast_bought")
+	shop("Emote", PlayerData.chooseEmote, "toast_bought_emote")
 end
 
 function PlayerData.start()

@@ -92,10 +92,10 @@ local function buildVote(gui: ScreenGui)
 end
 
 local function buildResults(gui: ScreenGui)
-	local title = Ui.label({ Size = UDim2.new(1, 0, 0, 40), Font = Ui.Title, TextSize = 32, LayoutOrder = 1 })
+	local title = Ui.label({ Size = UDim2.new(1, 0, 0, 40), Font = Ui.Title, TextSize = 26, LayoutOrder = 1 })
 	local reason = Ui.label({ Size = UDim2.new(1, 0, 0, 24), TextColor3 = Ui.Grey, LayoutOrder = 2 })
 	local list = Ui.make("ScrollingFrame", {
-		Size = UDim2.new(1, 0, 0, 230),
+		Size = UDim2.new(1, 0, 0, 205),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 6,
@@ -106,9 +106,10 @@ local function buildResults(gui: ScreenGui)
 	}, { Ui.make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 5) }) })
 	local scale = Ui.make("UIScale", {})
 	local panel = Ui.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.52),
-		Size = UDim2.fromOffset(500, 350),
+		-- in dreapta: in stanga danseaza castigatorii
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -20, 0.55, 0),
+		Size = UDim2.fromOffset(400, 330),
 		BackgroundColor3 = Ui.Paper,
 		Visible = false,
 		Parent = gui,
@@ -139,17 +140,19 @@ local function buildResults(gui: ScreenGui)
 				Parent = list,
 			}, {
 				Ui.label({
-					Size = UDim2.fromScale(0.48, 1),
+					Size = UDim2.fromScale(0.4, 1),
 					Font = Ui.Mono,
+					TextSize = 14,
 					Text = row.name,
 					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextWrapped = false,
 					TextXAlignment = Enum.TextXAlignment.Left,
 				}),
 				Ui.label({
-					Position = UDim2.fromScale(0.48, 0),
+					Position = UDim2.fromScale(0.4, 0),
 					Size = UDim2.fromScale(0.3, 1),
 					Font = Ui.Mono,
+					TextSize = 14,
 					TextColor3 = Ui.Grey,
 					Text = State.text(
 						if row.role == "lobby"
@@ -160,9 +163,10 @@ local function buildResults(gui: ScreenGui)
 					TextXAlignment = Enum.TextXAlignment.Left,
 				}),
 				Ui.label({
-					Position = UDim2.fromScale(0.78, 0),
-					Size = UDim2.fromScale(0.22, 1),
+					Position = UDim2.fromScale(0.7, 0),
+					Size = UDim2.fromScale(0.3, 1),
 					Font = Ui.Mono,
+					TextSize = 14,
 					Text = if row.bot then "–" else "+" .. State.text("coins", { count = row.reward }),
 					TextXAlignment = Enum.TextXAlignment.Right,
 				}),
@@ -214,7 +218,7 @@ local function buildWardrobe(gui: ScreenGui)
 		Text = State.text("action_wardrobe"),
 		Parent = gui,
 	}, function()
-		panel.Visible = not panel.Visible
+		Ui.toggleMenu(panel)
 	end)
 	Ui.button({
 		AnchorPoint = Vector2.new(1, 0),
@@ -291,7 +295,9 @@ local function buildWardrobe(gui: ScreenGui)
 	refresh()
 
 	local function visibility()
-		local inLobby = State.role.role == "lobby" or not State.isPlaying()
+		local round = State.round
+		local onStage = round ~= nil and round.phase == "results" -- atunci se uita toti la scena
+		local inLobby = not onStage and (State.role.role == "lobby" or not State.isPlaying())
 		open.Visible = inLobby
 		if not inLobby then
 			panel.Visible = false

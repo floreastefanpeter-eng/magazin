@@ -162,4 +162,17 @@ function Ui.button(props: Props, onPress: () -> ()): TextButton
 	return button
 end
 
+-- Meniuri care nu stau unul peste altul: deschizi unul, se inchid celelalte
+local menus: { GuiObject } = {}
+function Ui.toggleMenu(panel: GuiObject)
+	if not table.find(menus, panel) then
+		table.insert(menus, panel)
+	end
+	local opening = not panel.Visible
+	for _, other in menus do
+		other.Visible = false
+	end
+	panel.Visible = opening
+end
+
 return Ui

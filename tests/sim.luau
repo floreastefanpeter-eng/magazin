@@ -135,6 +135,104 @@ end
 
 local scenarios = {}
 
+-- Emote-urile: cumparare, scena de la final, miscari fara piese pierdute
+function scenarios.emoteuri()
+	local world = start()
+	world.run(1)
+	local player = world.join("Ana", 7)
+	local track = world.onSend
+	world.onSend = function(name, to, ...)
+		track(name, to, ...)
+		world.game:GetService("ReplicatedStorage").Remotes[name].OnClientEvent:Fire(...)
+	end
+	world.onRequest = function(name, ...)
+		fire(world, player, name, ...)
+	end
+	world.startClient(player)
+	world.run(3)
+	local PlayerData = system(world, "PlayerData")
+	check(PlayerData.emote(player) == "wave", "primul emote e gratuit")
+	check(PlayerData.chooseEmote(player, "money") == "poor", "nu se da pe datorie")
+	check(PlayerData.chooseEmote(player, "nu_exista") == "invalid", "emote inventat")
+	PlayerData.reward(player, 350, false)
+	fire(world, player, "Emote", "disco")
+	world.run(0.5)
+	check(PlayerData.emote(player) == "disco", "emote cumparat si ales")
+	check(player.leaderstats.Coins.Value == 50, "s-au scazut exact 300")
+	world.run(1)
+	fire(world, player, "Emote", "wave")
+	world.run(1)
+	fire(world, player, "Emote", "disco")
+	world.run(1)
+	check(player.leaderstats.Coins.Value == 50, "nu platesti de doua ori")
+	fire(world, player, "Emote", { "money" })
+	fire(world, player, "Emote", 0 / 0)
+
+	check(untilPhase(world, "round", 100), "runda porneste")
+	local layout = system(world, "Store").layout()
+	local Shoppers, Shopkeepers = system(world, "Shoppers"), system(world, "Shopkeepers")
+	check(
+		#world.game:GetService("CollectionService"):GetTagged("Performer") == 0,
+		"scena e goala in timpul rundei"
+	)
+	Shopkeepers.armed = false
+	local shopper = Shoppers.ofPlayer(player)
+	local worn = shopper.outfit.id
+	shopper.stash = table.clone(shopper.list)
+	setPosition(shopper, layout.exit.x, -3)
+	world.run(1)
+	Shopkeepers.changeReputation(-100)
+	check(untilPhase(world, "results", 10), "runda se termina")
+	world.run(2)
+	local performers = world.game:GetService("CollectionService"):GetTagged("Performer")
+	check(#performers == 1, `pe scena urca doar cine a scapat: {#performers}`)
+	local mine = performers[1]
+	check(mine:GetAttribute("Emote") == "disco", "danseaza emote-ul cumparat")
+	check(worn ~= nil, "poarta tinuta din runda")
+	check(world.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Scriptable, "camera e la scena")
+	local before = mine.RightHand.CFrame
+	world.run(0.4)
+	check((mine.RightHand.CFrame.Position - before.Position).Magnitude > 0.05, "chiar se misca")
+	check(untilPhase(world, "intermission", 40), "revine pauza")
+	world.run(1)
+	check(#world.game:GetService("CollectionService"):GetTagged("Performer") == 0, "scena se goleste")
+	check(
+		world.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Custom,
+		"camera revine la jucator"
+	)
+	for _, item in world.workspace:GetChildren() do
+		check(item.Name ~= "Flake", "nu raman confetti")
+	end
+
+	-- fiecare emote: corpul ramane intreg si nu intra in podea
+	local Emotes, Puppet = shared(world, "Emotes"), shared(world, "Puppet")
+	for _, emote in Emotes.list do
+		local dummy = world.game:GetService("ReplicatedStorage").EmoteDummy:Clone()
+		local puppet = Puppet.new(dummy)
+		local last
+		for step = 0, 240 do
+			puppet.pose(CFrame.new(), emote, step / 30)
+			local head, foot = dummy.Head.Position, dummy.RightFoot.Position
+			check(head.X == head.X, `{emote.id}: pozitie valida`)
+			check((head - dummy.UpperTorso.Position).Magnitude < 1.6, `{emote.id}: capul sta pe umeri`)
+			if foot.Y < -3.25 then
+				check(false, `{emote.id}: piciorul intra in podea la {step / 30}s ({foot.Y})`)
+				break
+			end
+			if last and emote.id ~= "robot" and (dummy.RightHand.Position - last).Magnitude > 2.6 then
+				check(false, `{emote.id}: mana sare brusc la {step / 30}s`)
+				break
+			end
+			last = dummy.RightHand.Position
+		end
+	end
+	world.leave(player)
+	world.run(5)
+	check(world.saved.player_7.data.emotes.disco == true, "emote-ul se salveaza")
+	check(world.saved.player_7.data.emote == "disco", "si alegerea")
+	finish(world, "emoteuri")
+end
+
 function scenarios.solo_hot()
 	local world = start()
 	world.run(1)
@@ -483,10 +581,14 @@ function scenarios.client()
 			{ name = "Bot", role = "shopkeeper", reward = 10, bot = true },
 		},
 	})
-	get(
-		"Profile",
-		{ coins = 320, wins = 2, owned = { clasic = true, albastru = true }, uniform = "albastru" }
-	)
+	get("Profile", {
+		coins = 320,
+		wins = 2,
+		owned = { clasic = true, albastru = true },
+		uniform = "albastru",
+		emotes = { wave = true, robot = true },
+		emote = "robot",
+	})
 	get("Taser", 2, 3)
 	get("Fx", "taser", nil, Vector3.new(0, 3, 0), Vector3.new(10, 3, 0), true)
 	get("Fx", "broom", nil, Vector3.new(0, 3, 0), Vector3.new(5, 3, 0), false)
@@ -603,7 +705,7 @@ if process.args[1] == "balance" then
 elseif process.args[1] and scenarios[process.args[1]] then
 	scenarios[process.args[1]]()
 else
-	for _, name in { "client", "rafturi", "solo_hot", "shopkeeper", "multi", "fara_salvari" } do
+	for _, name in { "client", "rafturi", "emoteuri", "solo_hot", "shopkeeper", "multi", "fara_salvari" } do
 		scenarios[name]()
 	end
 end
