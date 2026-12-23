@@ -21,6 +21,7 @@ Joc Roblox: un shopkeeper trebuie să-și dea seama care dintre clienți sunt NP
 - Hoții câștigă și dacă scapă cel puțin jumătate dintre ei.
 - Când ceva e ascuns, shopkeeper-ul află după 5 secunde de pe ce culoar lipsește.
 - Din când în când e **reducere** (NPC-urile aleargă la un raft) sau **pană de curent**.
+- Banii (coins) se câștigă la finalul rundei și cumpără uniforme pentru rolul de shopkeeper.
 - Dacă sunt puțini jucători, jocul completează cu boți. Merge și de unul singur, în ambele roluri.
 
 ## Pornire
@@ -50,7 +51,9 @@ Pentru salvarea banilor, jocul trebuie publicat și activat *Game Settings → S
 | --- | --- |
 | durate, viteze, pedepse, premii | `src/shared/Config.luau` |
 | hărți (mărime, câte NPC-uri, culori, nume) | `src/shared/Maps.luau` |
-| produse | `src/shared/Products.luau` |
+| lista de produse | `src/shared/Products.luau` |
+| modelele 3D ale produselor | `src/shared/ProductModels.luau` |
+| decorul (baloane, colț de joacă, mascote) | `src/server/Systems/Decor.luau` |
 | ținute și uniforme | `src/shared/Outfits.luau` |
 | texte (limba se alege cu `Language` din `Config.luau`; acum engleză) | `src/shared/Strings.luau` |
 | sunete | `src/shared/Sounds.luau` |

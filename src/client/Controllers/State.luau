@@ -27,7 +27,7 @@ function State.productName(id: string): string
 	if not product then
 		return id
 	end
-	return `{product.icon} {if language == "ro" then product.ro else product.en}`
+	return if language == "ro" then product.ro else product.en
 end
 
 -- Argumentele care incep cu "@" sunt produse si se traduc si ele

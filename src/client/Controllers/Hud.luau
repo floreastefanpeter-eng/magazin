@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Maps = require(ReplicatedStorage.Shared.Maps)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Products = require(ReplicatedStorage.Shared.Products)
 local Sounds = require(ReplicatedStorage.Shared.Sounds)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -163,32 +164,72 @@ local function buildReceipt(gui: ScreenGui)
 		footer,
 	})
 
-	local function refresh()
-		local role = State.role
-		receipt.Visible = role.role == "thief" and State.isPlaying()
+	-- cate un rand pentru fiecare produs, cu modelul lui 3D
+	type Row = { productId: string, label: TextLabel, picture: ViewportFrame, camera: Camera }
+	local shown: { Row } = {}
+
+	local function rebuild(list: { Types.ListEntry })
 		for _, child in rows:GetChildren() do
-			if child:IsA("TextLabel") then
+			if child:IsA("Frame") then
 				child:Destroy()
 			end
 		end
-		local done = #role.list > 0
-		for index, entry in role.list do
-			local stashed = entry.state == "stashed"
-			done = done and stashed
-			local mark = if stashed then "[X] " elseif entry.state == "basket" then "[/] " else "[ ] "
-			Ui.label({
-				Size = UDim2.new(1, 0, 0, 24),
-				Font = Ui.Mono,
-				TextSize = 17,
-				TextColor3 = if stashed
-					then Ui.Green
-					elseif entry.state == "basket" then Color3.fromRGB(176, 104, 0)
-					else Ui.Ink,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				Text = mark .. State.productName(entry.productId),
+		shown = {}
+		for index, entry in list do
+			local row: Frame = Ui.make("Frame", {
+				Size = UDim2.new(1, 0, 0, 46),
+				BackgroundTransparency = 1,
 				LayoutOrder = index,
 				Parent = rows,
 			})
+			local picture, camera =
+				Ui.productIcon(entry.productId, { Size = UDim2.fromOffset(50, 46), Parent = row })
+			local label = Ui.label({
+				Position = UDim2.fromOffset(58, 0),
+				Size = UDim2.new(1, -58, 1, 0),
+				Font = Ui.Title,
+				TextSize = 16,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Parent = row,
+			})
+			shown[index] = { productId = entry.productId, label = label, picture = picture, camera = camera }
+		end
+	end
+
+	-- produsele se leagana usor stanga-dreapta, ca sa le vezi forma
+	task.spawn(function()
+		while true do
+			task.wait(1 / 20)
+			if receipt.Visible then
+				for index, row in shown do
+					Ui.orbit(row.camera, math.sin(os.clock() * 1.3 + index) * 0.7)
+				end
+			end
+		end
+	end)
+
+	local function refresh()
+		local role = State.role
+		receipt.Visible = role.role == "thief" and State.isPlaying()
+		local same = #shown == #role.list
+		for index, entry in role.list do
+			same = same and shown[index] ~= nil and shown[index].productId == entry.productId
+		end
+		if not same then
+			rebuild(role.list)
+		end
+		local done = #role.list > 0
+		for index, entry in role.list do
+			local row = shown[index]
+			local stashed = entry.state == "stashed"
+			done = done and stashed
+			row.label.Text = State.productName(entry.productId)
+				.. (if stashed then "  ✔" elseif entry.state == "basket" then "  …" else "")
+			row.label.TextColor3 = if stashed
+				then Ui.Green
+				elseif entry.state == "basket" then Color3.fromRGB(176, 104, 0)
+				else Ui.Ink
+			row.picture.ImageTransparency = if stashed then 0.6 else 0
 		end
 		footer.Text = if done
 			then State.text("list_done")
@@ -228,7 +269,23 @@ local function buildToasts(gui: ScreenGui)
 			Text = State.text(key, args),
 			LayoutOrder = order,
 			Parent = stack,
-		}, { scale, Ui.corner(6), Ui.stroke(accent, 3), Ui.padding(12, 9) })
+		}, { scale, Ui.corner(6), Ui.stroke(accent, 3) })
+		local padding = Ui.padding(12, 9)
+		padding.Parent = toast
+		-- mesajele despre un produs au si poza lui
+		local product = args and args.product
+		if typeof(product) == "string" and string.sub(product, 1, 1) == "@" then
+			local id = string.sub(product, 2)
+			if Products.byId[id] then
+				padding.PaddingLeft = UDim.new(0, 58)
+				Ui.productIcon(id, {
+					AnchorPoint = Vector2.new(0, 0.5),
+					Position = UDim2.new(0, -52, 0.5, 0),
+					Size = UDim2.fromOffset(46, 42),
+					Parent = toast,
+				})
+			end
+		end
 		Ui.tween(scale, Ui.Pop, { Scale = 1 })
 		Ui.sound(if style == "bad" then Sounds.alert else Sounds.click, 0.35)
 

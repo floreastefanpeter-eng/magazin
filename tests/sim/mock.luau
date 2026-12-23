@@ -139,6 +139,7 @@ function Mock.new(options)
 	local EVENTS = {
 		ChildAdded = true,
 		ChildRemoved = true,
+		Destroying = true,
 		Died = true,
 		Triggered = true,
 		Activated = true,
@@ -355,6 +356,7 @@ function Mock.new(options)
 		if self._.destroyed then
 			return
 		end
+		self.Destroying:Fire()
 		for _, child in self:GetChildren() do
 			child:Destroy()
 		end
@@ -382,6 +384,9 @@ function Mock.new(options)
 	end
 	function methods.SetAttribute(self, name, value)
 		self._.attributes[name] = value
+		if self._.changed["@" .. name] then
+			self._.changed["@" .. name]:Fire()
+		end
 	end
 	function methods.GetAttribute(self, name)
 		return self._.attributes[name]
@@ -390,9 +395,21 @@ function Mock.new(options)
 		self._.changed[name] = self._.changed[name] or newSignal()
 		return self._.changed[name]
 	end
+	function methods.GetAttributeChangedSignal(self, name)
+		self._.changed["@" .. name] = self._.changed["@" .. name] or newSignal()
+		return self._.changed["@" .. name]
+	end
+	function methods.GetPivot(self)
+		return self._.props.WorldPivot
+	end
 	-- fizica de jucarie
 	function methods.PivotTo(self, cframe)
-		self:FindFirstChild("HumanoidRootPart").CFrame = cframe
+		local root = self:FindFirstChild("HumanoidRootPart")
+		if root then
+			root.CFrame = cframe
+		else
+			self._.props.WorldPivot = cframe
+		end
 	end
 	function methods.SetNetworkOwner(self, owner)
 		if not self:IsDescendantOf(world.workspace) then
@@ -598,6 +615,9 @@ function Mock.new(options)
 			end
 			return result
 		end,
+		GetInstanceRemovedSignal = function()
+			return newSignal()
+		end,
 		GetInstanceAddedSignal = function(_, tag)
 			tagAdded[tag] = tagAdded[tag] or newSignal()
 			return tagAdded[tag]
@@ -778,6 +798,7 @@ function Mock.new(options)
 			"Enum",
 			"NumberSequence",
 			"ColorSequence",
+			"NumberRange",
 		}
 	do
 		ENV[name] = roblox[name]

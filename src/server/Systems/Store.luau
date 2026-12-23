@@ -7,11 +7,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.Layout)
+local ProductModels = require(ReplicatedStorage.Shared.ProductModels)
 local Products = require(ReplicatedStorage.Shared.Products)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Build = require(script.Parent.Build)
+local Decor = require(script.Parent.Decor)
 
-type Color = { number }
+local rgb, part, decor, block, sign = Build.rgb, Build.part, Build.soft, Build.block, Build.sign
 
 local function text(key: string, args: Types.TextArgs?): string
 	return Strings.get(Config.Language, key, args)
@@ -22,163 +25,41 @@ local Store = {}
 local WALL_HEIGHT = 14
 -- Rafturi pana la umar: peste ele se vad capetele (stii unde e lumea), dar nu si mainile
 local SHELF_HEIGHT = 4.6
-local LEVELS = { 0.4, 1.8, 3.2 }
+local LEVELS = ProductModels.LEVELS
+local FULL_STOCK = 12
 local RESTOCK_SECONDS = 25
 
 local model: Model? = nil
 local currentLayout: Layout.Layout? = nil
 local gate: BasePart? = nil
-local stock: { [number]: { BasePart } } = {}
-
-local function rgb(color: Color): Color3
-	return Color3.fromRGB(color[1], color[2], color[3])
-end
-
-local function part(
-	parent: Instance,
-	name: string,
-	size: Vector3,
-	position: Vector3,
-	color: Color3,
-	material: Enum.Material?
-): Part
-	local item = Instance.new("Part")
-	item.Name = name
-	item.Anchored = true
-	item.Size = size
-	item.Position = position
-	item.Color = color
-	item.Material = material or Enum.Material.SmoothPlastic
-	item.TopSurface = Enum.SurfaceType.Smooth
-	item.BottomSurface = Enum.SurfaceType.Smooth
-	item.Parent = parent
-	return item
-end
-
-local function decor(item: BasePart)
-	item.CanCollide = false
-	item.CanQuery = false
-	item.CanTouch = false
-	item.CastShadow = false
-end
-
--- Un bloc care acopera un dreptunghi din plan
-local function block(
-	parent: Instance,
-	name: string,
-	r: Layout.Rect,
-	bottom: number,
-	top: number,
-	color: Color3,
-	material: Enum.Material?
-): Part
-	return part(
-		parent,
-		name,
-		Vector3.new(r.x1 - r.x0, top - bottom, r.z1 - r.z0),
-		Vector3.new((r.x0 + r.x1) / 2, (bottom + top) / 2, (r.z0 + r.z1) / 2),
-		color,
-		material
-	)
-end
-
-local function sign(
-	target: BasePart,
-	face: Enum.NormalId,
-	text: string,
-	background: Color3,
-	foreground: Color3
-)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = face
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
-	gui.LightInfluence = 0.3
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundColor3 = background
-	label.BorderSizePixel = 0
-	label.Text = text
-	label.TextColor3 = foreground
-	label.TextScaled = true
-	label.Font = Enum.Font.GothamBlack
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0.12, 0)
-	padding.PaddingBottom = UDim.new(0.12, 0)
-	padding.PaddingLeft = UDim.new(0.04, 0)
-	padding.PaddingRight = UDim.new(0.04, 0)
-	padding.Parent = label
-	label.Parent = gui
-	gui.Parent = target
-end
-
--- Un produs, in marime reala sau micsorat (pentru cos)
-function Store.productPart(productId: string, scale: number): Part
-	local product = Products.byId[productId]
-	local item = Instance.new("Part")
-	item.Name = "Product"
-	item.Color = rgb(product.color)
-	item.Material = if product.shape == "bag" then Enum.Material.Fabric else Enum.Material.SmoothPlastic
-	local size = Vector3.new(product.size[1], product.size[2], product.size[3]) * scale
-	if product.shape == "can" or product.shape == "bottle" then
-		-- cilindrul Roblox sta culcat pe X, deci mesh-ul il tine drept
-		local mesh = Instance.new("CylinderMesh")
-		mesh.Parent = item
-	elseif product.shape == "ball" then
-		item.Shape = Enum.PartType.Ball
-	end
-	item.Size = size
-	decor(item)
-	return item
-end
+local anchors: { [number]: BasePart } = {}
 
 local function buildSlot(parent: Instance, slot: Layout.Slot)
 	local product = Products.byId[slot.productId]
-	local size = Vector3.new(product.size[1], product.size[2], product.size[3])
-	local along = Vector3.new(math.abs(slot.normal.z), 0, math.abs(slot.normal.x))
-	local inward = Vector3.new(-slot.normal.x, 0, -slot.normal.z)
+	local outward = Vector3.new(slot.normal.x, 0, slot.normal.z)
 	local face = Vector3.new(slot.face.x, 0, slot.face.z)
-	local rotation = CFrame.lookAt(Vector3.zero, -inward)
+	local frame = CFrame.lookAt(face, face + outward)
 
-	local items: { BasePart } = {}
-	local perLevel = 5
-	for _, level in LEVELS do
-		for index = 1, perLevel do
-			local offset = (index - (perLevel + 1) / 2) * (slot.width - 1) / perLevel
-			local item = Store.productPart(slot.productId, 1)
-			local position = face
-				+ along * offset
-				+ inward * 0.75
-				+ Vector3.new(0, level + 0.12 + size.Y / 2, 0)
-			item.Anchored = true
-			item.CFrame = rotation + position
-			item.Parent = parent
-			table.insert(items, item)
-		end
-	end
-	stock[slot.id] = items
-
-	-- eticheta de pret, in culoarea produsului
-	local tag = part(
-		parent,
-		"PriceTag",
-		Vector3.new(math.max(along.X * 1.6, 0.08), 0.35, math.max(along.Z * 1.6, 0.08)),
-		face - inward * 0.05 + Vector3.new(0, LEVELS[2] - 0.05, 0),
-		rgb(product.color),
-		Enum.Material.Neon
-	)
+	-- eticheta de pe raft: numele produsului, in culoarea lui
+	local color = rgb(product.color)
+	local tag = part(parent, "PriceTag", Vector3.new(4.2, 0.42, 0.08), Vector3.zero, color, nil)
+	tag.CFrame = frame * CFrame.new(0, LEVELS[2] - 0.12, -0.05)
 	decor(tag)
+	local name = if Config.Language == "ro" then product.ro else product.en
+	sign(tag, Enum.NormalId.Front, Strings.upper(name), color, Color3.new(1, 1, 1), 50)
 
-	local anchor = part(
-		parent,
-		"SlotAnchor",
-		Vector3.one * 0.4,
-		face - inward * 0.3 + Vector3.new(0, 2.6, 0),
-		Color3.new(),
-		nil
-	)
+	-- Produsele le deseneaza clientul (Controllers/Shelves), ca serverul sa nu trimita mii de piese.
+	-- Ancora ii spune ce, unde si cate.
+	local anchor = part(parent, "SlotAnchor", Vector3.one * 0.4, Vector3.zero, Color3.new(), nil)
+	anchor.CFrame = frame * CFrame.new(0, 2.6, -0.3)
 	decor(anchor)
 	anchor.Transparency = 1
+	anchor:SetAttribute("Product", slot.productId)
+	anchor:SetAttribute("Width", slot.width)
+	anchor:SetAttribute("Stock", FULL_STOCK)
+	anchor:SetAttribute("Full", FULL_STOCK)
+	CollectionService:AddTag(anchor, "SlotAnchor")
+	anchors[slot.id] = anchor
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.MaxActivationDistance = 5.5
@@ -190,9 +71,10 @@ local function buildSlot(parent: Instance, slot: Layout.Slot)
 	prompt.Parent = anchor
 end
 
-local function buildShelves(parent: Instance, layout: Layout.Layout, accent: Color3)
+local function buildShelves(parent: Instance, layout: Layout.Layout)
 	local metal = Color3.fromRGB(225, 228, 232)
-	for _, r in layout.shelves do
+	for number, r in layout.shelves do
+		local accent = Build.rainbow((number - 1) % layout.spec.rows + 1)
 		local middle = (r.x0 + r.x1) / 2
 		block(
 			parent,
@@ -309,22 +191,8 @@ local function buildShell(parent: Instance, layout: Layout.Layout)
 		Enum.Material.Asphalt
 	)
 
-	for index, r in layout.walls do
+	for _, r in layout.walls do
 		block(parent, "Wall", r, 0, WALL_HEIGHT, wallColor, nil)
-		if index > 3 then
-			-- dunga colorata pe peretii din lateral si din spate
-			local inset = 0.06
-			local stripe = block(
-				parent,
-				"Stripe",
-				{ x0 = r.x0 - inset, z0 = r.z0 - inset, x1 = r.x1 + inset, z1 = r.z1 + inset },
-				9.5,
-				10.6,
-				accent,
-				nil
-			)
-			decor(stripe)
-		end
 	end
 	-- deasupra usilor
 	for _, door in { layout.exit, layout.entrance } do
@@ -466,10 +334,11 @@ local function buildShell(parent: Instance, layout: Layout.Layout)
 	end
 end
 
-local function buildRegisters(parent: Instance, layout: Layout.Layout, accent: Color3)
+local function buildRegisters(parent: Instance, layout: Layout.Layout)
 	for _, register in layout.registers do
+		local accent = Build.rainbow(register.id * 2 - 1)
 		local r = register.counter
-		block(parent, "Counter", r, 0, 3.1, Color3.fromRGB(222, 224, 228), nil)
+		block(parent, "Counter", r, 0, 3.1, accent, nil)
 		block(
 			parent,
 			"Belt",
@@ -543,7 +412,7 @@ local function buildRegisters(parent: Instance, layout: Layout.Layout, accent: C
 	end
 end
 
-local function buildCeilingDetails(parent: Instance, layout: Layout.Layout, accent: Color3)
+local function buildCeilingDetails(parent: Instance, layout: Layout.Layout)
 	local columns = math.max(2, math.floor(layout.width / 17))
 	local rows = math.max(2, math.floor(layout.depth / 17))
 	local function light(x: number, z: number)
@@ -572,17 +441,6 @@ local function buildCeilingDetails(parent: Instance, layout: Layout.Layout, acce
 	end
 	light(layout.width / 2, layout.office.z0 + 7)
 
-	-- numarul culoarului, agatat la capat
-	for index, x in layout.aisles do
-		for _, z0 in layout.blockStarts do
-			local plate =
-				part(parent, "AisleSign", Vector3.new(3, 1.8, 0.2), Vector3.new(x, 9.6, z0 + 1), accent, nil)
-			decor(plate)
-			sign(plate, Enum.NormalId.Front, tostring(index), accent, Color3.new(1, 1, 1))
-			sign(plate, Enum.NormalId.Back, tostring(index), accent, Color3.new(1, 1, 1))
-		end
-	end
-
 	-- camerele de supraveghere: shopkeeper-ul se uita prin ele
 	local w, d = layout.width, layout.depth
 	local cameras: { { at: Vector3, look: Vector3 } } = {
@@ -601,8 +459,8 @@ local function buildCeilingDetails(parent: Instance, layout: Layout.Layout, acce
 	end
 end
 
--- Tot ce nu conteaza la joc, dar face locul sa arate a magazin. Lipit de pereti, ca sa nu incurce.
-local function buildDecor(parent: Instance, layout: Layout.Layout, accent: Color3)
+-- Vitrine, copertina, plante, afise. Partea vesela e in Decor.
+local function buildFittings(parent: Instance, layout: Layout.Layout, accent: Color3)
 	local white = Color3.new(1, 1, 1)
 	local width, depth = layout.width, layout.depth
 	local left, right = layout.exit.x + Layout.DOOR_HALF + 1.5, layout.entrance.x - Layout.DOOR_HALF - 1.5
@@ -636,8 +494,8 @@ local function buildDecor(parent: Instance, layout: Layout.Layout, accent: Color
 			local poster = part(
 				parent,
 				"Poster",
-				Vector3.new(math.min(paneWidth - 2, 5), 2, 0.1),
-				Vector3.new(x, 5.4, -1.35),
+				Vector3.new(math.min(paneWidth - 2, 5), 1.5, 0.1),
+				Vector3.new(x, 7.6, -1.35),
 				Color3.fromRGB(255, 212, 0),
 				nil
 			)
@@ -660,7 +518,7 @@ local function buildDecor(parent: Instance, layout: Layout.Layout, accent: Color
 			"Awning",
 			Vector3.new((width + 2) / stripes, 0.25, 3.4),
 			Vector3.zero,
-			if index % 2 == 0 then white else accent,
+			if index % 2 == 0 then white else Build.rainbow((index + 1) // 2),
 			nil
 		)
 		strip.CFrame = CFrame.new(x, 9, -2.6) * CFrame.Angles(math.rad(-16), 0, 0)
@@ -748,13 +606,14 @@ function Store.build(layout: Layout.Layout): Model
 	root.Name = "Store"
 	local accent = rgb(layout.spec.accent)
 	buildShell(root, layout)
-	buildShelves(root, layout, accent)
+	buildShelves(root, layout)
 	for _, slot in layout.slots do
 		buildSlot(root, slot)
 	end
-	buildRegisters(root, layout, accent)
-	buildDecor(root, layout, accent)
-	buildCeilingDetails(root, layout, accent)
+	buildRegisters(root, layout)
+	buildFittings(root, layout, accent)
+	buildCeilingDetails(root, layout)
+	Decor.store(root, layout)
 	root.Parent = workspace
 	model = root
 	currentLayout = layout
@@ -768,7 +627,7 @@ function Store.destroy()
 	model = nil
 	currentLayout = nil
 	gate = nil
-	table.clear(stock)
+	table.clear(anchors)
 end
 
 function Store.model(): Model?
@@ -799,22 +658,18 @@ end
 
 -- Dispare un produs de pe raft; revine dupa o vreme
 function Store.takeFromShelf(slotId: number)
-	local items = stock[slotId]
-	if not items then
+	local anchor = anchors[slotId]
+	if not anchor then
 		return
 	end
-	for index = #items, 1, -1 do
-		local item = items[index]
-		if item.Transparency == 0 then
-			item.Transparency = 1
-			task.delay(RESTOCK_SECONDS, function()
-				if item.Parent then
-					item.Transparency = 0
-				end
-			end)
-			return
+	local function change(by: number)
+		local now = anchor:GetAttribute("Stock")
+		if anchor.Parent and typeof(now) == "number" then
+			anchor:SetAttribute("Stock", math.clamp(now + by, 0, FULL_STOCK))
 		end
 	end
+	change(-1)
+	task.delay(RESTOCK_SECONDS, change, 1)
 end
 
 -- Produs scos din haina cu matura: ramane pe jos cateva secunde, ca dovada
@@ -822,10 +677,8 @@ function Store.dropOnFloor(productId: string, position: Vector3)
 	if not model then
 		return
 	end
-	local item = Store.productPart(productId, 1.4)
-	item.Anchored = true
-	item.CFrame = CFrame.new(position.X, item.Size.Y / 2, position.Z) * CFrame.Angles(0, math.random() * 6, 0)
-	item.Parent = model
+	local base = CFrame.new(position.X, 0.02, position.Z) * CFrame.Angles(0, math.random() * 6, 0)
+	local item = ProductModels.place(model, productId, base, 1.4)
 	task.delay(10, function()
 		item:Destroy()
 	end)
@@ -942,6 +795,7 @@ function Store.buildLobby(): Vector3
 	spawnPad.Duration = 0
 	spawnPad.CFrame = CFrame.lookAt(spawnPad.Position, at(0, 0.05, -40))
 	spawnPad.Parent = lobby
+	Decor.lobby(lobby, center)
 	lobby.Parent = workspace
 	return center
 end

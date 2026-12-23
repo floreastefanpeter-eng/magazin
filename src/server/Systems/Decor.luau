@@ -1,0 +1,551 @@
+--!strict
+-- Tot ce face magazinul vesel: culori, baloane, stegulete, colt de joaca, produse uriase, mascote.
+-- Nimic de aici nu schimba jocul. Ce ocupa loc pe jos vine din Layout, deci NPC-urile ocolesc.
+-- Obiectele cu eticheta "Spin" se rotesc si cele cu "Bob" plutesc (pe client, in Controllers/Toys).
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Layout = require(ReplicatedStorage.Shared.Layout)
+local ProductModels = require(ReplicatedStorage.Shared.ProductModels)
+local Products = require(ReplicatedStorage.Shared.Products)
+local Strings = require(ReplicatedStorage.Shared.Strings)
+local Build = require(script.Parent.Build)
+
+local Decor = {}
+
+local WHITE = Color3.new(1, 1, 1)
+local CEILING = 14
+local rainbow, part, soft, egg, tube = Build.rainbow, Build.part, Build.soft, Build.egg, Build.tube
+
+local function text(key: string): string
+	return Strings.get(Config.Language, key)
+end
+
+local function pastel(color: Color3, amount: number): Color3
+	return color:Lerp(WHITE, amount)
+end
+
+local function balloon(parent: Instance, at: Vector3, color: Color3, size: number, anchorY: number?)
+	local model = Instance.new("Model")
+	model.Name = "Balloon"
+	model.WorldPivot = CFrame.new(at)
+	egg(model, "Balloon", CFrame.new(at), Vector3.new(size, size * 1.2, size), color)
+	egg(
+		model,
+		"Shine",
+		CFrame.new(at + Vector3.new(-0.22, 0.32, -0.3) * size),
+		Vector3.new(0.2, 0.28, 0.16) * size,
+		WHITE
+	)
+	model.Parent = parent
+	CollectionService:AddTag(model, "Bob")
+	if anchorY then
+		local bottom = at.Y - size * 0.6
+		local thread = part(
+			parent,
+			"Thread",
+			Vector3.new(0.06, bottom - anchorY, 0.06),
+			Vector3.new(at.X, (bottom + anchorY) / 2, at.Z),
+			WHITE,
+			nil
+		)
+		soft(thread)
+	end
+end
+
+local function bunch(parent: Instance, base: Vector3, seed: number, height: number)
+	for index = 0, 4 do
+		local angle = index * 2.4 + seed
+		local radius = if index == 0 then 0 else 1
+		local at = base
+			+ Vector3.new(
+				math.cos(angle) * radius,
+				height + (index % 3) * 0.9,
+				math.sin(angle) * radius * 0.6
+			)
+		balloon(parent, at, rainbow(index + seed), 1.5, base.Y)
+	end
+end
+
+-- Sir de stegulete intre doua puncte, usor lasat la mijloc
+local function bunting(parent: Instance, from: Vector3, to: Vector3)
+	local count = math.max(4, math.floor((to - from).Magnitude / 2))
+	local side = (to - from).Unit
+	for index = 0, count - 1 do
+		local t = (index + 0.5) / count
+		local at = from:Lerp(to, t) - Vector3.new(0, math.sin(t * math.pi) * 1.4, 0)
+		-- romb: din profil se vede ca un triunghi agatat
+		local flag = part(parent, "Flag", Vector3.new(0.95, 0.95, 0.06), at, rainbow(index + 1), nil)
+		flag.CFrame = CFrame.lookAt(at, at + side:Cross(Vector3.yAxis)) * CFrame.Angles(0, 0, math.rad(45))
+		soft(flag)
+	end
+end
+
+local function sparkle(target: BasePart, color: Color3)
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	emitter.Color = ColorSequence.new(color)
+	emitter.Size = NumberSequence.new(0.35)
+	emitter.Rate = 3
+	emitter.Lifetime = NumberRange.new(1, 2)
+	emitter.Speed = NumberRange.new(0.5, 1.5)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.LightEmission = 0.6
+	emitter.Parent = target
+end
+
+-- Atractiile din coltul de joaca -------------------------------------------
+
+local function gumballs(parent: Instance, center: Vector3)
+	tube(parent, "Gumball", center, 3, 0.5, Color3.fromRGB(180, 30, 45))
+	tube(parent, "Gumball", center + Vector3.new(0, 0.5, 0), 2, 1.8, rainbow(1))
+	tube(parent, "Gumball", center + Vector3.new(0, 2.3, 0), 2.6, 0.3, rainbow(3))
+	for index = 0, 23 do
+		local angle, layer = index * 2.4, index // 8
+		local radius = 1.1 - (index % 8) * 0.12
+		local at = center
+			+ Vector3.new(math.cos(angle) * radius, 3.05 + layer * 0.55, math.sin(angle) * radius)
+		egg(parent, "Candy", CFrame.new(at), Vector3.one * 0.62, rainbow(index + 1))
+	end
+	local globe = egg(
+		parent,
+		"Globe",
+		CFrame.new(center + Vector3.new(0, 4, 0)),
+		Vector3.one * 3.5,
+		Color3.fromRGB(215, 240, 255)
+	)
+	globe.Transparency = 0.7
+	tube(parent, "Gumball", center + Vector3.new(0, 5.5, 0), 1.6, 0.4, rainbow(1))
+	Build.smile(parent, CFrame.new(center + Vector3.new(0, 1.4, 1.02)) * CFrame.Angles(0, math.pi, 0), 1.6)
+end
+
+local function ballPit(parent: Instance, center: Vector3)
+	for side = 0, 3 do
+		local angle = side * math.pi / 2
+		local wall = part(parent, "PitWall", Vector3.new(4.8, 1.5, 0.6), Vector3.zero, rainbow(side + 3), nil)
+		wall.CFrame = CFrame.new(center + Vector3.new(0, 0.75, 0))
+			* CFrame.Angles(0, angle, 0)
+			* CFrame.new(0, 0, 2.1)
+		local post = center
+			+ Vector3.new(math.cos(angle + math.pi / 4) * 3, 0, math.sin(angle + math.pi / 4) * 3)
+		tube(parent, "PitPost", post, 0.7, 2.6, rainbow(side + 1))
+		egg(parent, "PitPost", CFrame.new(post + Vector3.new(0, 2.8, 0)), Vector3.one, rainbow(side + 5))
+	end
+	for index = 0, 35 do
+		local column, row = index % 6, index // 6
+		local wobble = math.sin(index * 12.9) * 0.2
+		local at = center
+			+ Vector3.new(
+				(column - 2.5) * 0.66 + wobble,
+				1.1 + math.abs(wobble) * 1.6,
+				(row - 2.5) * 0.66 - wobble
+			)
+		egg(parent, "PitBall", CFrame.new(at), Vector3.one * 0.82, rainbow(index * 3 + row))
+	end
+end
+
+local function rocket(parent: Instance, center: Vector3)
+	tube(parent, "RocketBase", center, 4, 0.6, rainbow(5))
+	tube(parent, "RocketBase", center + Vector3.new(0, 0.6, 0), 0.8, 0.8, Color3.fromRGB(200, 205, 215))
+	local up = center + Vector3.new(0, 3.2, 0)
+	egg(parent, "Rocket", CFrame.new(up), Vector3.new(2.2, 4.4, 2.2), WHITE)
+	egg(parent, "Rocket", CFrame.new(up + Vector3.new(0, 1.55, 0)), Vector3.new(1.5, 1.6, 1.5), rainbow(1))
+	egg(
+		parent,
+		"RocketWindow",
+		CFrame.new(up + Vector3.new(0, 0.5, 0.92)),
+		Vector3.new(1, 1, 0.5),
+		rainbow(3)
+	)
+	egg(
+		parent,
+		"RocketWindow",
+		CFrame.new(up + Vector3.new(0, 0.5, 1.02)),
+		Vector3.new(0.75, 0.75, 0.5),
+		Color3.fromRGB(120, 210, 255)
+	)
+	for index = 0, 2 do
+		local fin = part(parent, "RocketFin", Vector3.new(0.3, 1.5, 1.3), Vector3.zero, rainbow(1), nil)
+		fin.Shape = Enum.PartType.Wedge
+		fin.CFrame = CFrame.new(up + Vector3.new(0, -1.4, 0))
+			* CFrame.Angles(0, index * math.pi * 2 / 3, 0)
+			* CFrame.new(0, 0, 1.2)
+			* CFrame.Angles(0, math.pi, 0)
+		soft(fin)
+	end
+	local flame =
+		egg(parent, "Flame", CFrame.new(up + Vector3.new(0, -2.3, 0)), Vector3.new(0.9, 1.3, 0.9), rainbow(2))
+	flame.Material = Enum.Material.Neon
+	sparkle(flame, rainbow(3))
+end
+
+local function clawMachine(parent: Instance, center: Vector3)
+	part(parent, "Claw", Vector3.new(3.8, 2.2, 3.8), center + Vector3.new(0, 1.1, 0), rainbow(7), nil)
+	part(parent, "Claw", Vector3.new(3.8, 1, 3.8), center + Vector3.new(0, 5.8, 0), rainbow(6), nil)
+	for x = -1, 1, 2 do
+		for z = -1, 1, 2 do
+			part(
+				parent,
+				"Claw",
+				Vector3.new(0.3, 3.2, 0.3),
+				center + Vector3.new(x * 1.75, 3.8, z * 1.75),
+				rainbow(6),
+				nil
+			)
+		end
+	end
+	local window = part(
+		parent,
+		"ClawGlass",
+		Vector3.new(3.4, 3.1, 3.4),
+		center + Vector3.new(0, 3.75, 0),
+		Color3.fromRGB(215, 240, 255),
+		Enum.Material.Glass
+	)
+	window.Transparency = 0.8
+	soft(window)
+	-- premiile sunt chiar produse din magazin
+	for index, id in { "inghetata", "lapte", "ciocolata", "oua", "suc" } do
+		local angle = index * 2.5
+		local at = center + Vector3.new(math.cos(angle) * 0.95, 2.2, math.sin(angle) * 0.95)
+		ProductModels.place(parent, id, CFrame.new(at) * CFrame.Angles(0, angle, 0), 1)
+	end
+	local rope = part(
+		parent,
+		"ClawRope",
+		Vector3.new(0.1, 1, 0.1),
+		center + Vector3.new(0, 4.8, 0),
+		Color3.fromRGB(90, 95, 105),
+		nil
+	)
+	soft(rope)
+	egg(
+		parent,
+		"ClawHand",
+		CFrame.new(center + Vector3.new(0, 4.2, 0)),
+		Vector3.new(0.8, 0.5, 0.8),
+		Color3.fromRGB(190, 195, 205)
+	)
+	Build.smile(parent, CFrame.new(center + Vector3.new(0, 1.25, 1.95)) * CFrame.Angles(0, math.pi, 0), 1.9)
+	sparkle(window, rainbow(7))
+end
+
+local ATTRACTIONS = { gumballs, ballPit, rocket, clawMachine }
+
+-- Produsul-vedeta de la capatul unui rand, pe podium
+local function podium(parent: Instance, r: Layout.Rect, productId: string, color: Color3)
+	local center = Vector3.new((r.x0 + r.x1) / 2, 0, (r.z0 + r.z1) / 2)
+	local width = math.min(r.x1 - r.x0, r.z1 - r.z0)
+	tube(parent, "Podium", center, width, 0.7, color)
+	tube(parent, "Podium", center + Vector3.new(0, 0.7, 0), width * 0.82, 0.25, WHITE)
+	local hero = ProductModels.place(parent, productId, CFrame.new(center + Vector3.new(0, 0.95, 0)), 2.1)
+	hero.Name = "Hero"
+	CollectionService:AddTag(hero, "Spin")
+	-- corp invizibil: nu se trece prin el
+	local core = Build.block(parent, "PodiumBody", r, 0, 3.6, color, nil)
+	core.Transparency = 1
+	core.CastShadow = false
+end
+
+-- Fruct vesel pe perete. `facing` arata dinspre perete spre incapere.
+local function fruitFace(parent: Instance, at: Vector3, facing: Vector3, size: number, color: Color3)
+	local frame = CFrame.lookAt(at, at + facing)
+	egg(parent, "Mascot", frame, Vector3.new(size, size, 0.5), color)
+	egg(
+		parent,
+		"Mascot",
+		frame * CFrame.new(size * 0.14, size * 0.54, 0) * CFrame.Angles(0, 0, math.rad(28)),
+		Vector3.new(size * 0.42, size * 0.18, 0.3),
+		Color3.fromRGB(70, 190, 80)
+	)
+	Build.smile(parent, frame * CFrame.new(0, 0, -0.26), size * 0.75)
+end
+
+function Decor.store(parent: Instance, layout: Layout.Layout)
+	local width, depth = layout.width, layout.depth
+	local middle = width / 2
+
+	-- podeaua: sah pastel in fata, covor colorat pe fiecare culoar
+	local tile = 5
+	local columns = math.floor(width / tile)
+	local tileWidth = width / columns
+	for row = 0, 5 do
+		for column = 0, columns - 1 do
+			if (row + column) % 2 == 0 then
+				local r = {
+					x0 = column * tileWidth,
+					x1 = (column + 1) * tileWidth,
+					z0 = row * tile,
+					z1 = (row + 1) * tile,
+				}
+				soft(
+					Build.block(parent, "Tile", r, 0, 0.03, pastel(rainbow(column + row * 2 + 1), 0.62), nil)
+				)
+			end
+		end
+	end
+	for index, x in layout.aisles do
+		for _, z0 in layout.blockStarts do
+			local z1 = z0 + layout.spec.segments * Layout.SEGMENT
+			local color = rainbow(index)
+			soft(
+				Build.block(
+					parent,
+					"Runner",
+					{ x0 = x - 4, x1 = x + 4, z0 = z0, z1 = z1 },
+					0,
+					0.03,
+					pastel(color, 0.55),
+					nil
+				)
+			)
+			soft(
+				Build.block(
+					parent,
+					"Runner",
+					{ x0 = x - 0.5, x1 = x + 0.5, z0 = z0, z1 = z1 },
+					0,
+					0.05,
+					pastel(color, 0.2),
+					nil
+				)
+			)
+		end
+	end
+
+	-- deasupra fiecarui culoar: numarul si doua produse uriase, ca sa stii ce gasesti acolo
+	for index, x in layout.aisles do
+		for block, z0 in layout.blockStarts do
+			local color = rainbow(index)
+			local plate =
+				part(parent, "AisleSign", Vector3.new(3, 1.8, 0.3), Vector3.new(x, 9.4, z0 + 1), color, nil)
+			soft(plate)
+			Build.sign(plate, Enum.NormalId.Front, tostring(index), color, WHITE)
+			Build.sign(plate, Enum.NormalId.Back, tostring(index), color, WHITE)
+			local shown: { [string]: boolean } = {}
+			local count = 0
+			for _, slot in layout.slots do
+				local inBlock = slot.face.z >= z0
+					and slot.face.z <= z0 + layout.spec.segments * Layout.SEGMENT
+				if
+					count < 2
+					and inBlock
+					and not shown[slot.productId]
+					and Layout.aisleOf(layout, slot) == index
+				then
+					shown[slot.productId] = true
+					count += 1
+					local at = Vector3.new(x + (count - 1.5) * 3.1, 10.5, z0 + 1)
+					local giant = ProductModels.place(parent, slot.productId, CFrame.new(at), 1.9)
+					giant.Name = "Giant"
+					CollectionService:AddTag(giant, "Spin")
+				end
+			end
+			if block == 1 then
+				local rope = part(
+					parent,
+					"Thread",
+					Vector3.new(0.08, CEILING - 10.3, 0.08),
+					Vector3.new(x, (CEILING + 10.3) / 2, z0 + 1),
+					WHITE,
+					nil
+				)
+				soft(rope)
+			end
+		end
+	end
+
+	-- podiumurile de la capete
+	local order = Layout.shuffle(Products.list, math.random)
+	for index, r in layout.endcaps do
+		podium(parent, r, order[(index - 1) % #order + 1].id, rainbow(index + 1))
+	end
+
+	-- coltul de joaca
+	for index, r in layout.attractions do
+		local center = Vector3.new((r.x0 + r.x1) / 2, 0, (r.z0 + r.z1) / 2)
+		soft(Build.tube(parent, "PlayRug", center, 6.4, 0.06, pastel(rainbow(index * 2), 0.35)))
+		ATTRACTIONS[(index - 1) % #ATTRACTIONS + 1](parent, center)
+		local core = Build.block(parent, "PlayBody", r, 0, 2.4, WHITE, nil)
+		core.Transparency = 1
+		core.CastShadow = false
+	end
+
+	-- stegulete peste coridoare si baloane la usi si la case
+	bunting(parent, Vector3.new(0.5, 12.6, 9.5), Vector3.new(width - 0.5, 12.6, 9.5))
+	bunting(parent, Vector3.new(0.5, 12.6, 24), Vector3.new(width - 0.5, 12.6, 24))
+	bunting(parent, Vector3.new(0.5, 12.6, depth - 8), Vector3.new(width - 0.5, 12.6, depth - 8))
+	bunch(parent, Vector3.new(layout.entrance.x - 5, 1, 1.2), 1, 6)
+	bunch(parent, Vector3.new(layout.exit.x + 5.2, 1, 1.2), 4, 6)
+	for _, register in layout.registers do
+		local at = Vector3.new(register.counter.x0 + 0.5, 3.1, register.counter.z0 + 0.4)
+		balloon(parent, at + Vector3.new(0, 3.2, 0), rainbow(register.id * 2), 1.3, at.Y)
+	end
+
+	-- pe pereti: trei dungi de curcubeu si mascote-fruct care zambesc
+	for stripe = 0, 2 do
+		local y = 9.6 + stripe * 0.5
+		for _, x in { 0.12, width - 0.12 } do
+			soft(
+				part(
+					parent,
+					"Rainbow",
+					Vector3.new(0.12, 0.5, depth),
+					Vector3.new(x, y, depth / 2),
+					rainbow(stripe * 2 + 1),
+					nil
+				)
+			)
+		end
+	end
+	local spots = math.max(2, math.floor(depth / 24))
+	for index = 1, spots - 1 do
+		local z = index * depth / spots
+		fruitFace(parent, Vector3.new(0.2, 6.6, z), Vector3.xAxis, 3.4, rainbow(index))
+		fruitFace(parent, Vector3.new(width - 0.2, 6.6, z), -Vector3.xAxis, 3.4, rainbow(index + 3))
+	end
+
+	-- zidul din fata, pe dinauntru si pe dinafara: sir de fructe care fac cu ochiul
+	local from, to = layout.exit.x + 9.5, layout.entrance.x - 9.5
+	local faces = math.max(1, math.floor((to - from) / 7))
+	for index = 1, faces do
+		local x = from + (index - 0.5) * (to - from) / faces
+		local bounce = if index % 2 == 0 then 1 else 0
+		fruitFace(parent, Vector3.new(x, 6 + bounce, 0.2), Vector3.zAxis, 3.2, rainbow(index + 1))
+		fruitFace(parent, Vector3.new(x, 5 + bounce * 0.5, -1.5), -Vector3.zAxis, 2.8, rainbow(index + 4))
+	end
+	for stripe = 0, 2 do
+		local y = 9.6 + stripe * 0.5
+		local half = middle - Layout.OFFICE_DOOR_HALF
+		for _, x in { half / 2, width - half / 2 } do
+			soft(
+				part(
+					parent,
+					"Rainbow",
+					Vector3.new(half, 0.5, 0.12),
+					Vector3.new(x, y, depth - 0.12),
+					rainbow(stripe * 2 + 1),
+					nil
+				)
+			)
+		end
+	end
+
+	-- plafonul: buline colorate
+	for index = 1, math.floor(width * depth / 260) do
+		local x = (index * 37.7) % (width - 6) + 3
+		local z = (index * 23.3) % (depth - 6) + 3
+		egg(
+			parent,
+			"CeilingDot",
+			CFrame.new(x, CEILING - 0.05, z),
+			Vector3.new(2.4, 0.25, 2.4),
+			pastel(rainbow(index), 0.35)
+		)
+	end
+
+	-- in fata magazinului: produse uriase care te cheama inauntru, si o arcada de baloane
+	local fronts = { { layout.exit.x + 7.5, "inghetata" }, { layout.entrance.x - 7.5, "suc" } }
+	for index, spot in fronts :: { { any } } do
+		local base = Vector3.new(spot[1], 0, -6)
+		tube(parent, "Podium", base, 4.4, 0.8, rainbow(index * 3))
+		local giant = ProductModels.place(parent, spot[2], CFrame.new(base + Vector3.new(0, 0.8, 0)), 3.6)
+		CollectionService:AddTag(giant, "Spin")
+	end
+	for step = 0, 12 do
+		local angle = math.pi * step / 12
+		local at = Vector3.new(layout.entrance.x + math.cos(angle) * 5.2, 1 + math.sin(angle) * 9.6, -4.6)
+		egg(parent, "Arch", CFrame.new(at), Vector3.one * 1.7, rainbow(step + 1))
+	end
+	local banner =
+		part(parent, "PlaySign", Vector3.new(9, 1.6, 0.2), Vector3.new(middle, 11.6, 0.3), rainbow(7), nil)
+	soft(banner)
+	Build.sign(banner, Enum.NormalId.Back, text("sign_play"), rainbow(7), WHITE)
+end
+
+-- Parcarea dintre runde
+function Decor.lobby(parent: Instance, center: Vector3)
+	local function at(x: number, y: number, z: number): Vector3
+		return center + Vector3.new(x, y, z)
+	end
+	-- drumul curcubeu spre magazin
+	for index = 0, 6 do
+		soft(
+			part(
+				parent,
+				"Path",
+				Vector3.new(3.4, 0.06, 38),
+				at((index - 3) * 3.4, 0.03, -18),
+				rainbow(index + 1),
+				nil
+			)
+		)
+	end
+	-- parada produselor uriase
+	local parade = { "inghetata", "lapte", "cascaval", "suc", "ciocolata", "oua", "paine", "iaurt" }
+	for index, id in parade do
+		local side = if index % 2 == 0 then 1 else -1
+		local spot = at(side * 24, 0, -26 + ((index - 1) // 2) * 14)
+		tube(parent, "Podium", spot, 8, 1, rainbow(index))
+		local giant = ProductModels.place(
+			parent,
+			id,
+			CFrame.lookAt(spot + Vector3.new(0, 1, 0), center + Vector3.new(0, 1, 0)),
+			5.5
+		)
+		CollectionService:AddTag(giant, "Spin")
+		balloon(parent, spot + Vector3.new(side * 5, 8, 0), rainbow(index + 2), 2.4, 0)
+	end
+	-- arcada de baloane deasupra drumului
+	for step = 0, 20 do
+		local angle = math.pi * step / 20
+		egg(
+			parent,
+			"Arch",
+			CFrame.new(at(math.cos(angle) * 18, 1 + math.sin(angle) * 20, -8)),
+			Vector3.one * 2.6,
+			rainbow(step + 1)
+		)
+	end
+	bunting(parent, at(-62, 17, -20), at(-18, 14, -8))
+	bunting(parent, at(18, 14, -8), at(62, 17, -20))
+	-- joaca
+	gumballs(parent, at(-46, 0, -20))
+	ballPit(parent, at(-46, 0, -6))
+	rocket(parent, at(46, 0, -20))
+	clawMachine(parent, at(46, 0, -6))
+	-- copaci rotunzi, flori si nori
+	for index = 0, 15 do
+		local side = if index % 2 == 0 then 1 else -1
+		local tree = at(side * (80 + (index * 7) % 22), 0, -70 + (index // 2) * 20)
+		tube(parent, "Trunk", tree, 1.6, 7, Color3.fromRGB(140, 92, 60))
+		egg(
+			parent,
+			"Crown",
+			CFrame.new(tree + Vector3.new(0, 10, 0)),
+			Vector3.new(9, 9, 9),
+			pastel(rainbow(index + 3), 0.25)
+		)
+	end
+	for index = 0, 9 do
+		local cloud = at(-100 + index * 22, 44 + (index % 3) * 7, -70 - (index % 4) * 10)
+		for puff = -1, 1 do
+			local size = if puff == 0 then 13 else 9
+			egg(
+				parent,
+				"Cloud",
+				CFrame.new(cloud + Vector3.new(puff * 6, 0, 0)),
+				Vector3.new(size, size * 0.6, size * 0.7),
+				WHITE
+			)
+		end
+	end
+	local sun = CFrame.lookAt(at(-52, 38, -66), at(0, 10, 0))
+	local disk = egg(parent, "Sun", sun, Vector3.new(20, 20, 6), rainbow(3))
+	disk.Material = Enum.Material.Neon
+	Build.smile(parent, sun * CFrame.new(0, 0, -3), 15)
+end
+
+return Decor

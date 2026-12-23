@@ -2,8 +2,11 @@
 -- Piesele de interfata. Tema: raft de magazin — eticheta galbena, bon de hartie, afisaj de casa.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+
+local ProductModels = require(ReplicatedStorage.Shared.ProductModels)
 
 local Ui = {
 	Yellow = Color3.fromRGB(255, 212, 0),
@@ -94,6 +97,34 @@ end
 
 function Ui.tween(item: Instance, info: TweenInfo, goal: Props)
 	TweenService:Create(item, info, goal):Play()
+end
+
+-- Poza 3D a unui produs: exact modelul de pe raft, vazut de o camera mica
+function Ui.productIcon(productId: string, props: Props): (ViewportFrame, Camera)
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 34
+	local all: Props = {
+		BackgroundTransparency = 1,
+		Ambient = Color3.fromRGB(190, 190, 195),
+		LightColor = Color3.new(1, 1, 1),
+		LightDirection = Vector3.new(0.6, -1, 0.9),
+	}
+	for name, value in props do
+		all[name] = value
+	end
+	local frame: ViewportFrame = Ui.make("ViewportFrame", all)
+	ProductModels.place(frame, productId, CFrame.identity, 1)
+	camera.Parent = frame
+	frame.CurrentCamera = camera
+	Ui.orbit(camera, 0)
+	return frame, camera
+end
+
+-- Pune camera in fata produsului, rasucita cu `angle` radiani
+function Ui.orbit(camera: Camera, angle: number)
+	local middle = Vector3.new(0, 0.58, 0)
+	local eye = CFrame.Angles(0, angle, 0) * Vector3.new(0, 0.75, -2.75)
+	camera.CFrame = CFrame.lookAt(middle + eye, middle)
 end
 
 function Ui.sound(id: string, volume: number, pitch: number?)

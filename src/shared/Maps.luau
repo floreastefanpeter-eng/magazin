@@ -29,7 +29,7 @@ local list: { MapSpec } = {
 		npcs = 9,
 		listSize = 3,
 		accent = { 196, 62, 48 },
-		floor = { 186, 160, 128 },
+		floor = { 255, 244, 222 },
 		wall = { 235, 222, 196 },
 	},
 	{

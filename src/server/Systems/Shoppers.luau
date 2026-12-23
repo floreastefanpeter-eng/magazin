@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local Outfits = require(ReplicatedStorage.Shared.Outfits)
+local ProductModels = require(ReplicatedStorage.Shared.ProductModels)
 local ShoppingList = require(ReplicatedStorage.Shared.ShoppingList)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local Characters = require(script.Parent.Characters)
@@ -247,7 +248,7 @@ function Shoppers.take(shopper: Shopper, slot: Layout.Slot): "ok" | "full" | "no
 	pause(shopper, 0.7)
 
 	local hand = shopper.model:FindFirstChild("LeftHand") :: BasePart
-	local item = Store.productPart(slot.productId, 0.55)
+	local item = ProductModels.handle(slot.productId, 0.5)
 	item.Massless = true
 	local weld = Instance.new("Weld")
 	weld.Part0 = hand

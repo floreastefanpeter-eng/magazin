@@ -496,6 +496,72 @@ function scenarios.client()
 	finish(world, "client")
 end
 
+-- Produsul de pe lista, cel de pe raft si cel din cos trebuie sa fie acelasi model
+function scenarios.rafturi()
+	-- serverul si clientul adevarat, legati intre ei ca in joc
+	local world = start()
+	world.run(1)
+	local player = world.join("Eu", 1)
+	local track = world.onSend
+	world.onSend = function(name, to, ...)
+		track(name, to, ...)
+		world.game:GetService("ReplicatedStorage").Remotes[name].OnClientEvent:Fire(...)
+	end
+	world.onRequest = function(name, ...)
+		fire(world, player, name, ...)
+	end
+	world.startClient(player)
+	check(untilPhase(world, "prep", 60), "runda porneste cu client cu tot")
+	world.run(4)
+	local ProductModels, Products = shared(world, "ProductModels"), shared(world, "Products")
+	local Store = system(world, "Store")
+	for _, product in Products.list do
+		local pieces = ProductModels.pieces[product.id]
+		check(pieces ~= nil and #pieces >= 4, `{product.id}: are model 3D`)
+		for _, piece in pieces or {} do
+			local at, size = piece.at, piece.size
+			local tall = if piece.kind == "tube" then size[2] elseif #size == 3 then size[2] else size[1]
+			check(at[2] - tall / 2 > -0.03, `{product.id}: nu intra in raft`)
+			check(at[2] + tall / 2 < 1.4, `{product.id}: incape intre polite`)
+			check(math.abs(at[1]) < 0.75 and math.abs(at[3]) < 0.65, `{product.id}: incape pe latime`)
+		end
+	end
+	local slot = Store.layout().slots[1]
+	local anchor
+	for _, item in Store.model():GetDescendants() do
+		if item.Name == "SlotAnchor" then
+			-- unele au fost deja atinse de NPC-uri, deci intre 9 si 12 produse, plus butonul
+			local count = #item:GetChildren()
+			check(count >= 10 and count <= 13, `raft cu {count} copii`)
+			anchor = anchor or item
+		end
+	end
+	local onShelf = anchor:FindFirstChild("Product")
+	check(#onShelf:GetChildren() == #ProductModels.pieces[slot.productId], "pe raft e modelul din lista")
+	check(
+		#ProductModels.handle(slot.productId, 1):GetChildren() == #onShelf:GetChildren(),
+		"in cos e acelasi"
+	)
+	local before = #anchor:GetChildren()
+	Store.takeFromShelf(slot.id)
+	check(#anchor:GetChildren() == before - 1, "un produs luat dispare de pe raft")
+
+	-- lista de pe ecran arata chiar modelele produselor de furat
+	local role = world.state[player]
+	local pictures = 0
+	for _, item in player.PlayerGui.Hud:GetDescendants() do
+		pictures += if item.ClassName == "ViewportFrame" then 1 else 0
+	end
+	check(pictures >= #role.list and #role.list > 0, "fiecare produs din lista are poza lui 3D")
+
+	check(untilPhase(world, "round", 100), "magazinul se deschide")
+	world.run(60)
+	check(untilPhase(world, "results", 400), "runda se termina")
+	check(untilPhase(world, "round", 100), "a doua runda merge si ea pe client")
+	world.run(20)
+	finish(world, "rafturi")
+end
+
 local function balance(rounds)
 	for _, map in { "colt", "super", "hiper" } do
 		local wins = { shopkeeper = 0, thieves = 0 }
@@ -537,7 +603,7 @@ if process.args[1] == "balance" then
 elseif process.args[1] and scenarios[process.args[1]] then
 	scenarios[process.args[1]]()
 else
-	for _, name in { "client", "solo_hot", "shopkeeper", "multi", "fara_salvari" } do
+	for _, name in { "client", "rafturi", "solo_hot", "shopkeeper", "multi", "fara_salvari" } do
 		scenarios[name]()
 	end
 end

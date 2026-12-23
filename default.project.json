@@ -26,6 +26,14 @@
         "ClockTime": 15,
         "GlobalShadows": true,
         "Technology": "Future"
+      },
+      "Colors": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": { "Saturation": 0.18, "Contrast": 0.06, "Brightness": 0.02 }
+      },
+      "Glow": {
+        "$className": "BloomEffect",
+        "$properties": { "Intensity": 0.35, "Size": 18, "Threshold": 1.6 }
       }
     }
   }

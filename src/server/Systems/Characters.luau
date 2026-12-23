@@ -198,7 +198,7 @@ end
 function Characters.basketSpot(index: number): CFrame
 	local column = (index - 1) % 2
 	local row = math.floor((index - 1) / 2)
-	return CFrame.new(-0.3 + column * 0.6, -0.95, -0.6 + row * 0.6)
+	return CFrame.new(-0.3 + column * 0.6, -1.28, -0.6 + row * 0.6)
 end
 
 function Characters.create(

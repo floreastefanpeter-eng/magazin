@@ -28,6 +28,8 @@ export type Layout = {
 	obstacles: { Rect },
 	slots: { Slot },
 	registers: { Register },
+	endcaps: { Rect }, -- podiumurile de la capatul rafturilor
+	attractions: { Rect }, -- coltul de joaca de langa intrare
 	aisles: { number },
 	blockStarts: { number },
 	exit: Point,
@@ -52,6 +54,8 @@ local DOOR_HALF = 4
 local OFFICE_DOOR_HALF = 3
 local OFFICE_DEPTH = 14
 local CLEARANCE = 1.4
+local ENDCAP = 2.6
+local ATTRACTION = 5
 
 local Layout = {
 	DOOR_HALF = DOOR_HALF,
@@ -131,6 +135,7 @@ function Layout.build(spec: Maps.MapSpec, rng: Rng): Layout
 	local slots: { Slot } = {}
 	local registers: { Register } = {}
 	local aisles: { number }, blockStarts: { number } = {}, {}
+	local endcaps: { Rect }, attractions: { Rect } = {}, {}
 	local dryIndex, coldIndex = 0, 0
 
 	local function addSlot(isCold: boolean, face: Point, normal: Point, slotWidth: number)
@@ -162,6 +167,7 @@ function Layout.build(spec: Maps.MapSpec, rng: Rng): Layout
 		for row = 1, spec.rows do
 			local x0 = row * AISLE + (row - 1) * SHELF
 			table.insert(shelves, rect(x0, z0, x0 + SHELF, z0 + spec.segments * SEGMENT))
+			table.insert(endcaps, rect(x0 + 0.7, z0 - ENDCAP - 0.2, x0 + SHELF - 0.7, z0 - 0.2))
 			for segment = 1, spec.segments do
 				local z = z0 + (segment - 0.5) * SEGMENT
 				addSlot(false, { x = x0, z = z }, { x = -1, z = 0 }, SEGMENT)
@@ -192,6 +198,15 @@ function Layout.build(spec: Maps.MapSpec, rng: Rng): Layout
 		})
 	end
 
+	-- atractiile incap intre ultima casa si intrare; pe harta mica e loc de una singura
+	local free0, free1 = 5 + (spec.registers - 1) * 9 + 3 + 8, width - 13
+	local fits = math.max(1, math.floor((free1 - free0 + 2) / (ATTRACTION + 2)))
+	local gap = (free1 - free0 - fits * ATTRACTION) / (fits + 1)
+	for index = 1, fits do
+		local x0 = free0 + index * gap + (index - 1) * ATTRACTION
+		table.insert(attractions, rect(x0, 2.2, x0 + ATTRACTION, 2.2 + ATTRACTION))
+	end
+
 	local exit, entrance = { x = 8, z = 4 }, { x = width - 8, z = 4 }
 	walls = {
 		rect(-1, -1, exit.x - DOOR_HALF, 0),
@@ -204,7 +219,7 @@ function Layout.build(spec: Maps.MapSpec, rng: Rng): Layout
 	}
 
 	local obstacles: { Rect } = {}
-	for _, group in { shelves, fridges, walls } do
+	for _, group in { shelves, fridges, walls, endcaps, attractions } do
 		for _, item in group do
 			table.insert(obstacles, item)
 		end
@@ -223,6 +238,8 @@ function Layout.build(spec: Maps.MapSpec, rng: Rng): Layout
 		obstacles = obstacles,
 		slots = slots,
 		registers = registers,
+		endcaps = endcaps,
+		attractions = attractions,
 		aisles = aisles,
 		blockStarts = blockStarts,
 		exit = exit,

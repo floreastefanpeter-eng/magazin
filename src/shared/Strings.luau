@@ -118,6 +118,7 @@ local entries: { [string]: Entry } = {
 	sign_exit = { ro = "IEȘIRE", en = "EXIT" },
 	sign_entrance = { ro = "INTRARE", en = "ENTRANCE" },
 	sign_register = { ro = "CASA {index}", en = "CHECKOUT {index}" },
+	sign_play = { ro = "HAI LA JOACĂ!", en = "PLAY ZONE" },
 	sign_offer_1 = { ro = "OFERTĂ", en = "SALE" },
 	sign_offer_2 = { ro = "1+1 GRATIS", en = "BUY 1 GET 1" },
 	sign_offer_3 = { ro = "-50%", en = "-50%" },
