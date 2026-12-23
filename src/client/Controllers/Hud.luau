@@ -219,7 +219,7 @@ local function buildToasts(gui: ScreenGui)
 		local accent = if style == "good" then Ui.Green elseif style == "bad" then Ui.Red else Ui.Yellow
 		local scale = Ui.make("UIScale", { Scale = 0.6 })
 		local toast = Ui.label({
-			Size = UDim2.new(1, 0, 0, 0),
+			Size = UDim2.fromScale(1, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundTransparency = 0,
 			BackgroundColor3 = Ui.Paper,

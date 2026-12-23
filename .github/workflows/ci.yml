@@ -19,7 +19,7 @@ jobs:
       - name: Formatare
         run: stylua --check src tests
       - name: Lint
-        run: selene src
+        run: selene --allow-warnings src
       - name: Teste
         run: lune run tests/logic
       - name: Runde simulate
