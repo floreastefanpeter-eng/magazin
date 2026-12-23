@@ -718,22 +718,34 @@ function scenarios.rafturi()
 	local anchor
 	for _, item in Store.model():GetDescendants() do
 		if item.Name == "SlotAnchor" then
-			-- unele au fost deja atinse de NPC-uri, deci intre 9 si 12 produse, plus butonul
-			local count = #item:GetChildren()
-			local most = if item:GetAttribute("Display") == "table" then 9 else 13
+			-- unele au fost deja atinse de NPC-uri, deci intre 9 si 12 produse
+			local count = #item:FindFirstChild("Products"):GetChildren()
+			local most = if item:GetAttribute("Display") == "table" then 8 else 12
 			check(count >= most - 3 and count <= most, `raft cu {count} copii`)
 			anchor = anchor or item
 		end
 	end
-	local onShelf = anchor:FindFirstChild("Product")
+	local holder = anchor:FindFirstChild("Products")
+	local onShelf = holder:FindFirstChild("Product")
 	check(#onShelf:GetChildren() == #ProductModels.pieces[slot.productId], "pe raft e modelul din lista")
 	check(
 		#ProductModels.handle(slot.productId, 1):GetChildren() == #onShelf:GetChildren(),
 		"in cos e acelasi"
 	)
-	local before = #anchor:GetChildren()
+	local before = #holder:GetChildren()
 	Store.takeFromShelf(slot.id)
-	check(#anchor:GetChildren() == before - 1, "un produs luat dispare de pe raft")
+	check(#holder:GetChildren() == before - 1, "un produs luat dispare de pe raft")
+
+	-- rafturile foarte departate de camera nu se deseneaza; cand te apropii, apar la loc
+	local camera = world.workspace.CurrentCamera
+	local home = camera.CFrame
+	camera.CFrame = home + Vector3.new(900, 0, 0)
+	world.run(1)
+	check(holder.Parent == nil, "raftul departat se ascunde")
+	camera.CFrame = anchor.CFrame
+	world.run(1)
+	check(holder.Parent == anchor, "raftul apropiat apare la loc")
+	camera.CFrame = home
 
 	-- lista de pe ecran arata chiar modelele produselor de furat
 	local role = world.state[player]

@@ -41,7 +41,37 @@ export type PropKind =
 	| "beach"
 	| "freezer"
 	| "newsstand"
-export type Prop = { kind: PropKind, rect: Rect, solid: boolean }
+	| "impulse"
+	| "pyramid"
+	| "selfcheck"
+	| "snackbar"
+	| "snack"
+	| "flowers"
+	| "forklift"
+	| "photobooth"
+	| "playhouse"
+	| "bikes"
+	| "rack"
+	| "shoebench"
+	| "tvs"
+	| "drop"
+	| "carousel"
+	| "icecart"
+	| "duckpond"
+	| "photoboard"
+	| "hopscotch"
+	| "planter"
+	| "candy"
+	| "hero"
+	| "veg"
+	| "bargain"
+	| "cardrack"
+	| "waiting"
+	| "vending"
+	| "atm"
+	| "backshelf"
+	| "bottles"
+export type Prop = { kind: PropKind, rect: Rect, solid: boolean, item: string? }
 export type Layout = {
 	spec: Maps.MapSpec,
 	width: number,
@@ -253,8 +283,8 @@ local function endcap(draft: Draft, x: number, z: number)
 	table.insert(draft.endcaps, rect(x + 0.7, z - ENDCAP - 0.2, x + SHELF - 0.7, z - 0.2))
 end
 
-local function prop(draft: Draft, kind: PropKind, area: Rect, solid: boolean)
-	table.insert(draft.props, { kind = kind, rect = area, solid = solid })
+local function prop(draft: Draft, kind: PropKind, area: Rect, solid: boolean, item: string?)
+	table.insert(draft.props, { kind = kind, rect = area, solid = solid, item = item })
 end
 
 -- Puncte de trecere la fiecare intersectie; cele care pica in rafturi sunt scoase mai tarziu
@@ -351,6 +381,19 @@ local PLANS: { [Maps.Plan]: { width: number, depth: number, fill: (draft: Draft)
 			table.insert(draft.partitions, rect(17, 60.5, 18, 74))
 			prop(draft, "freezer", rect(16.5, 0.8, 23, 3.6), true)
 			prop(draft, "newsstand", rect(26, 0.5, 30, 2.2), true)
+			-- mijlocul magazinului, intre casa si intrare
+			prop(draft, "backshelf", rect(0, 9.5, 1.4, 19.5), true)
+			prop(draft, "drop", rect(14.5, 9.5, 18, 13), true, "apa")
+			prop(draft, "drop", rect(33, 9, 36, 12), true, "hartie")
+			prop(draft, "bottles", rect(0.1, 23.4, 2.3, 27.4), true)
+			prop(draft, "bottles", rect(43.7, 20.4, 45.9, 24.4), true)
+			prop(draft, "veg", rect(22, 8.5, 31, 11.7), true)
+			prop(draft, "bargain", rect(15, 17, 20.5, 20.6), true)
+			prop(draft, "cardrack", rect(24.6, 16.4, 26.6, 18.4), true)
+			prop(draft, "waiting", rect(30.5, 16.5, 34.8, 19), true)
+			prop(draft, "vending", rect(43.4, 8.5, 46, 12.5), true)
+			prop(draft, "atm", rect(44, 15.5, 46, 18), true)
+			prop(draft, "bottles", rect(18.1, 62, 20.4, 66), true)
 			prop(draft, "crate", rect(12.5, 61.5, 16, 65), true)
 			prop(draft, "crate", rect(12, 69.5, 16, 73), true)
 
@@ -372,6 +415,23 @@ local PLANS: { [Maps.Plan]: { width: number, depth: number, fill: (draft: Draft)
 		fill = function(draft)
 			local produce: Zone, bakery: Zone = { id = "produce" }, { id = "bakery" }
 			groceryRows(draft, 4, 3, 2)
+			wallShelf(draft, 1, 31, 3, "dry", 1, { id = "aisle", number = 1 })
+			wallShelf(draft, 1, 66, 3, "dry", 3, { id = "aisle", number = 1 })
+			-- balciul din fata
+			prop(draft, "hopscotch", rect(31, 9.5, 34.4, 21.5), false)
+			prop(draft, "carousel", rect(38, 11.4, 47, 20.4), true)
+			prop(draft, "icecart", rect(51.5, 11.4, 56.5, 14.4), true)
+			prop(draft, "photoboard", rect(51.5, 18.6, 56.5, 20), true)
+			prop(draft, "duckpond", rect(60.5, 11, 66.9, 17.4), true)
+			prop(draft, "pyramid", rect(71.2, 11.2, 75.6, 15.6), true)
+			prop(draft, "hero", rect(79.6, 11.4, 83, 14.8), true, "tort")
+			prop(draft, "planter", rect(75.4, 20.4, 78.6, 23.6), true)
+			-- insulele de pe culoarul mare
+			prop(draft, "planter", rect(66, 32, 69.2, 35.2), true)
+			prop(draft, "candy", rect(66, 47, 69.2, 50.2), true)
+			prop(draft, "hero", rect(66, 61.6, 69.2, 64.8), true, "pepene")
+			prop(draft, "planter", rect(66, 73, 69.2, 76.2), true)
+			prop(draft, "candy", rect(66, 86, 69.2, 89.2), true)
 			for index, z in { 33, 45, 57 } do
 				standTable(draft, 75, z, "produce", index * 2, produce)
 				standTable(draft, 86, z, "produce", index * 2 + 1, produce)
@@ -386,7 +446,7 @@ local PLANS: { [Maps.Plan]: { width: number, depth: number, fill: (draft: Draft)
 			table.insert(draft.signs, { at = { x = 85.5, z = 71 }, zone = bakery, tint = 2 })
 			table.insert(draft.runners, { rect = rect(72.5, 31, 94.5, 66.5), tint = 4 })
 			table.insert(draft.runners, { rect = rect(72.5, 69, 91.5, 94), tint = 2 })
-			crossings(draft, { 67.5, 82.75, 92.8, 86.5 }, { 22, 29.5, 43, 55, 68, 82.5, 95 })
+			crossings(draft, { 64.3, 67.5, 70.9, 82.75, 92.8, 86.5 }, { 22, 29.5, 43, 55, 68, 82.5, 95 })
 		end,
 	},
 
@@ -397,6 +457,36 @@ local PLANS: { [Maps.Plan]: { width: number, depth: number, fill: (draft: Draft)
 		fill = function(draft)
 			local toys: Zone, tech: Zone, clothes: Zone = { id = "toys" }, { id = "tech" }, { id = "clothes" }
 			groceryRows(draft, 4, 4, 2)
+			wallShelf(draft, 1, 31, 4, "dry", 1, { id = "aisle", number = 1 })
+			wallShelf(draft, 1, 74, 4, "dry", 1, { id = "aisle", number = 1 })
+
+			-- zona din fata
+			prop(draft, "selfcheck", rect(52.6, 9.6, 55, 12), true, "left")
+			prop(draft, "selfcheck", rect(52.6, 17, 55, 19.4), true, "left")
+			prop(draft, "selfcheck", rect(60.4, 9.6, 62.8, 12), true, "right")
+			prop(draft, "selfcheck", rect(60.4, 17, 62.8, 19.4), true, "right")
+			prop(draft, "drop", rect(67.6, 11.4, 71.4, 15.2), true, "hartie")
+			prop(draft, "drop", rect(67.6, 18.6, 71.4, 22.4), true, "suc")
+			prop(draft, "snackbar", rect(78, 11.6, 88, 13.8), true)
+			prop(draft, "snack", rect(77.5, 17.4, 82.3, 22.2), true)
+			prop(draft, "snack", rect(85, 17.4, 89.8, 22.2), true)
+			prop(draft, "pyramid", rect(93.6, 8.6, 98, 13), true)
+			prop(draft, "forklift", rect(94.4, 17, 97.6, 22.6), true)
+			prop(draft, "flowers", rect(102.4, 9, 110.4, 12), true)
+			prop(draft, "photobooth", rect(103.4, 17, 108.4, 21.6), true)
+			-- paletii de pe culoarul mare
+			for index, z in { 33, 46, 59, 72, 86, 100 } do
+				local goods = { "pufuleti", "detergent", "conserva", "minge", "cafea", "apa" }
+				prop(draft, "drop", rect(69.2, z, 72.8, z + 3.6), true, goods[index])
+			end
+			prop(draft, "playhouse", rect(108, 32, 114.6, 36.4), true)
+			prop(draft, "bikes", rect(107.8, 49, 115.8, 52.4), true)
+			prop(draft, "tvs", rect(100, 73, 112, 75), true)
+			prop(draft, "rack", rect(99.8, 89.6, 103.8, 93.6), true)
+			prop(draft, "rack", rect(99.8, 97.4, 103.8, 101.4), true)
+			prop(draft, "rack", rect(108, 90.2, 112, 94), true)
+			prop(draft, "shoebench", rect(108, 84.6, 112.4, 87.4), true)
+			prop(draft, "shoebench", rect(108, 97.4, 112.4, 100.2), true)
 
 			shelfX(draft, 78, 34, 3, "toys", 7, toys)
 			shelfX(draft, 78, 47, 3, "toys", 3, toys)
@@ -506,6 +596,14 @@ function Layout.build(spec: Maps.MapSpec, rng: Rng): Layout
 			counter = rect(x0, 12, x0 + 3, 20),
 			pay = { x = x0 + 5, z = 16 },
 		})
+	end
+
+	-- dulciurile de la casa; in Corner Shop acolo sta placuta pisicii
+	if spec.style ~= "plain" then
+		for _, register in registers do
+			local r = register.counter
+			prop(draft, "impulse", rect(r.x0 + 0.2, r.z1 + 0.1, r.x1 - 0.2, r.z1 + 1.5), true)
+		end
 	end
 
 	-- atractiile incap intre ultima casa si intrare

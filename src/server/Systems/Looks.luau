@@ -94,4 +94,26 @@ function Looks.ink(background: Color3): Color3
 	return if light > 0.75 then INK else WHITE
 end
 
+-- Loc pe un perete care priveste spre `facing` (fata piesei, -Z, vine spre incapere)
+function Looks.onWall(x: number, y: number, z: number, facing: Vector3): CFrame
+	local at = Vector3.new(x, y, z)
+	return CFrame.lookAt(at, at + facing)
+end
+
+-- Panou cu text pe o fata, prins de perete sau agatat
+function Looks.board(
+	parent: Instance,
+	frame: CFrame,
+	width: number,
+	height: number,
+	words: string,
+	color: Color3
+): Part
+	local plate = Build.part(parent, "Board", Vector3.new(width, height, 0.2), Vector3.zero, color, nil)
+	plate.CFrame = frame
+	Build.soft(plate)
+	Build.sign(plate, Enum.NormalId.Front, words, color, Looks.ink(color))
+	return plate
+end
+
 return Looks

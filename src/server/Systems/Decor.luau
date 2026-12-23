@@ -350,7 +350,10 @@ local function raccoon(parent: Instance, at: Vector3, scale: number)
 	ProductModels.place(parent, "gogoasa", frame * CFrame.new(0, 0.95 * scale, -1.05 * scale), scale * 0.8)
 end
 
-local PROPS: { [string]: (parent: Instance, center: Vector3, r: Layout.Rect) -> () } = {
+local PROPS: { [string]: (parent: Instance, center: Vector3, r: Layout.Rect, item: string) -> () } = {
+	hero = function(parent, center, r, item)
+		podium(parent, r, item, rainbow(math.floor(center.X + center.Z)))
+	end,
 	oven = function(parent, center, r)
 		Build.block(parent, "Oven", r, 0, 6.6, Color3.fromRGB(214, 96, 70), Enum.Material.Brick)
 		local mouth = Build.block(
@@ -485,7 +488,7 @@ function Decor.store(parent: Instance, layout: Layout.Layout)
 		local center = Vector3.new((r.x0 + r.x1) / 2, 0, (r.z0 + r.z1) / 2)
 		local make = PROPS[item.kind]
 		if make then
-			make(parent, center, r)
+			make(parent, center, r, item.item or "tort")
 		end
 	end
 	raccoon(parent, Vector3.new(layout.entrance.x - 14, 0, -6), 1.5)

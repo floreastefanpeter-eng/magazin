@@ -13,8 +13,10 @@ local Strings = require(ReplicatedStorage.Shared.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Build = require(script.Parent.Build)
 local Decor = require(script.Parent.Decor)
+local Fillers = require(script.Parent.Fillers)
 local Looks = require(script.Parent.Looks)
 local RealDecor = require(script.Parent.RealDecor)
+local Walls = require(script.Parent.Walls)
 
 local rgb, part, decor, block, sign = Build.rgb, Build.part, Build.soft, Build.block, Build.sign
 
@@ -759,6 +761,8 @@ function Store.build(layout: Layout.Layout): Model
 	else
 		RealDecor.store(root, layout)
 	end
+	Fillers.store(root, layout)
+	Walls.store(root, layout)
 	root.Parent = workspace
 	model = root
 	currentLayout = layout

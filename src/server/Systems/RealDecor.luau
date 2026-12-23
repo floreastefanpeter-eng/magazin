@@ -28,26 +28,7 @@ local function text(key: string): string
 	return Strings.get(Config.Language, key)
 end
 
-local function onWall(x: number, y: number, z: number, facing: Vector3): CFrame
-	local at = Vector3.new(x, y, z)
-	return CFrame.lookAt(at, at + facing)
-end
-
--- Panou cu text pe o fata, prins de perete sau agatat
-local function board(
-	parent: Instance,
-	frame: CFrame,
-	width: number,
-	height: number,
-	words: string,
-	color: Color3
-): Part
-	local plate = part(parent, "Board", Vector3.new(width, height, 0.2), Vector3.zero, color, nil)
-	plate.CFrame = frame
-	soft(plate)
-	Build.sign(plate, Enum.NormalId.Front, words, color, Looks.ink(color))
-	return plate
-end
+local board, onWall = Looks.board, Looks.onWall
 
 -- Panourile agatate: numarul culoarului si ce gasesti acolo, ca intr-un magazin adevarat
 local function hangingSigns(parent: Instance, layout: Layout.Layout, look: Looks.Look)
@@ -98,7 +79,7 @@ local function hangingSigns(parent: Instance, layout: Layout.Layout, look: Looks
 end
 
 -- Palet de lemn cu marfa stivuita si o tablita cu pretul
-local function pallet(parent: Instance, r: Layout.Rect, productId: string, scale: number)
+local function pallet(parent: Instance, r: Layout.Rect, productId: string, scale: number, perSide: number?)
 	for index = 0, 3 do
 		local step = (r.x1 - r.x0) / 4
 		block(
@@ -120,8 +101,8 @@ local function pallet(parent: Instance, r: Layout.Rect, productId: string, scale
 		Color3.fromRGB(150, 112, 72),
 		Enum.Material.Wood
 	)
-	local across = math.max(1, math.floor((r.x1 - r.x0) / (1.5 * scale)))
-	local deep = math.max(1, math.floor((r.z1 - r.z0) / (1.3 * scale)))
+	local across = perSide or math.max(1, math.floor((r.x1 - r.x0) / (1.5 * scale)))
+	local deep = perSide or math.max(1, math.floor((r.z1 - r.z0) / (1.3 * scale)))
 	block(
 		parent,
 		"Carton",
@@ -230,7 +211,10 @@ local function windows(parent: Instance, layout: Layout.Layout, height: number)
 	end
 end
 
-local PROPS: { [string]: (parent: Instance, center: Vector3, r: Layout.Rect) -> () } = {
+local PROPS: { [string]: (parent: Instance, center: Vector3, r: Layout.Rect, item: string) -> () } = {
+	drop = function(parent, _, r, item)
+		pallet(parent, r, item, 0.95, 3)
+	end,
 	mannequin = function(parent, center)
 		-- alb si fara fata, ca sa nu fie luat drept client
 		local pale = Color3.fromRGB(245, 240, 235)
@@ -636,7 +620,7 @@ local function hyper(parent: Instance, layout: Layout.Layout, look: Looks.Look)
 		math.random
 	)
 	for index, r in layout.endcaps do
-		pallet(parent, r, order[(index - 1) % #order + 1], 0.95)
+		pallet(parent, r, order[(index - 1) % #order + 1], 0.8, 2)
 	end
 
 	-- glumele: se vad doar daca te uiti
@@ -757,7 +741,7 @@ local function corner(parent: Instance, layout: Layout.Layout, look: Looks.Look)
 		)
 	end
 	for index, r in layout.endcaps do
-		pallet(parent, r, if index % 2 == 0 then "apa" else "suc", 0.95)
+		pallet(parent, r, if index % 2 == 0 then "apa" else "suc", 0.8, 2)
 	end
 
 	local front, left, right = Vector3.zAxis, Vector3.xAxis, -Vector3.xAxis
@@ -811,7 +795,7 @@ function RealDecor.store(parent: Instance, layout: Layout.Layout)
 		local r = item.rect
 		local make = PROPS[item.kind]
 		if make then
-			make(parent, Vector3.new((r.x0 + r.x1) / 2, 0, (r.z0 + r.z1) / 2), r)
+			make(parent, Vector3.new((r.x0 + r.x1) / 2, 0, (r.z0 + r.z1) / 2), r, item.item or "apa")
 		end
 	end
 	if layout.spec.style == "real" then
