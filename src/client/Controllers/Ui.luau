@@ -1,5 +1,6 @@
 --!strict
--- Piesele de interfata. Tema: raft de magazin — eticheta galbena, bon de hartie, afisaj de casa.
+-- Piesele de interfata. Tema: sticla. Prin panouri se vede magazinul, iar sticla prinde putin din
+-- culoarea hartii (setTint). O singura regula de culoare: galben = butonul pe care il apesi acum.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,18 +10,18 @@ local TweenService = game:GetService("TweenService")
 local ProductModels = require(ReplicatedStorage.Shared.ProductModels)
 
 local Ui = {
-	Yellow = Color3.fromRGB(255, 212, 0),
-	Ink = Color3.fromRGB(26, 26, 30),
-	Paper = Color3.fromRGB(252, 250, 243),
-	Red = Color3.fromRGB(214, 48, 49),
-	Green = Color3.fromRGB(34, 139, 84),
-	Grey = Color3.fromRGB(112, 112, 118),
-	Till = Color3.fromRGB(120, 255, 170),
+	Yellow = Color3.fromRGB(255, 208, 48),
+	Ink = Color3.fromRGB(22, 28, 40),
+	Soft = Color3.fromRGB(66, 76, 94), -- text secundar, tot usor de citit pe sticla
+	White = Color3.new(1, 1, 1),
+	Red = Color3.fromRGB(200, 38, 48),
+	Green = Color3.fromRGB(18, 124, 74),
+	Amber = Color3.fromRGB(158, 88, 0),
+	Sky = Color3.fromRGB(96, 160, 232),
 	Fast = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 	Pop = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-	Title = Enum.Font.GothamBlack,
+	Title = Enum.Font.GothamBold,
 	Body = Enum.Font.GothamMedium,
-	Mono = Enum.Font.RobotoMono,
 }
 
 type Props = { [string]: any }
@@ -43,10 +44,11 @@ function Ui.corner(radius: number): UICorner
 	return Ui.make("UICorner", { CornerRadius = UDim.new(0, radius) })
 end
 
-function Ui.stroke(color: Color3, thickness: number): UIStroke
+function Ui.stroke(color: Color3, thickness: number, transparency: number?): UIStroke
 	return Ui.make("UIStroke", {
 		Color = color,
 		Thickness = thickness,
+		Transparency = transparency or 0,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	})
 end
@@ -74,7 +76,99 @@ function Ui.label(props: Props, children: { Instance }?): TextLabel
 	return Ui.make("TextLabel", all, children)
 end
 
--- Ecranul se scaleaza ca un intreg: acelasi desen pe telefon si pe monitor
+-- Sticla: alb translucid, mai plin sus si mai limpede jos, cu o muchie fina
+local GLASS = 0.12
+local tint = Ui.Sky
+local panes: { [GuiObject]: boolean } = {}
+
+local function glaze(pane: GuiObject)
+	pane.BackgroundColor3 = Ui.White:Lerp(tint, 0.1)
+end
+
+function Ui.glaze(pane: GuiObject, radius: number)
+	pane.BackgroundTransparency = GLASS
+	pane.BorderSizePixel = 0
+	Ui.corner(radius).Parent = pane
+	Ui.stroke(Ui.Ink, 1, 0.84).Parent = pane
+	Ui.make("UIGradient", {
+		Rotation = 90,
+		Transparency = NumberSequence.new(0, 0.12),
+		Parent = pane,
+	})
+	panes[pane] = true
+	pane.Destroying:Connect(function()
+		panes[pane] = nil
+	end)
+	glaze(pane)
+end
+
+function Ui.glass(props: Props, radius: number, children: { Instance }?): Frame
+	local pane: Frame = Ui.make("Frame", props, children)
+	Ui.glaze(pane, radius)
+	return pane
+end
+
+-- Toata sticla ia o urma din culoarea magazinului in care esti
+function Ui.setTint(color: Color3)
+	if color == tint then
+		return
+	end
+	tint = color
+	for pane in panes do
+		glaze(pane)
+	end
+end
+
+-- Tasta de pe tastatura, desenata mic langa numele butonului
+function Ui.keycap(key: string, props: Props): TextLabel
+	local all: Props = {
+		Size = UDim2.fromOffset(if #key > 1 then 48 else 28, 26),
+		BackgroundTransparency = 0.88,
+		BackgroundColor3 = Ui.Ink,
+		Font = Ui.Title,
+		TextSize = 14,
+		Text = key,
+	}
+	for name, value in props do
+		all[name] = value
+	end
+	return Ui.label(all, { Ui.corner(7) })
+end
+
+-- Puncte pline si goale: cat e in cos, cate incarcaturi are taserul
+function Ui.pips(props: Props, size: number): (Frame, (count: number, max: number) -> ())
+	local all: Props = { BackgroundTransparency = 1 }
+	for name, value in props do
+		all[name] = value
+	end
+	local row: Frame = Ui.make("Frame", all, {
+		Ui.make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 5),
+		}),
+	})
+	local dots: { Frame } = {}
+	return row,
+		function(count: number, max: number)
+			for index = #dots + 1, max do
+				dots[index] = Ui.make("Frame", {
+					Size = UDim2.fromOffset(size, size),
+					BorderSizePixel = 0,
+					LayoutOrder = index,
+					Parent = row,
+				}, { Ui.corner(size) })
+			end
+			for index, dot in dots do
+				dot.Visible = index <= max
+				dot.BackgroundColor3 = if index <= count then Ui.Yellow else Ui.Ink
+				dot.BackgroundTransparency = if index <= count then 0 else 0.84
+			end
+		end
+end
+
+-- Ecranul se scaleaza ca un intreg. Pe telefon nu coboram sub 0.75, altfel textul nu se mai citeste.
 function Ui.screen(name: string, order: number): ScreenGui
 	local scale = Ui.make("UIScale", {})
 	local gui: ScreenGui = Ui.make("ScreenGui", {
@@ -87,7 +181,7 @@ function Ui.screen(name: string, order: number): ScreenGui
 	local function refresh()
 		local size = gui.AbsoluteSize
 		if size.X > 0 then
-			scale.Scale = math.clamp(math.min(size.X / 1180, size.Y / 660), 0.55, 1.5)
+			scale.Scale = math.clamp(math.min(size.X / 1180, size.Y / 660), 0.75, 1.5)
 		end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
@@ -153,7 +247,7 @@ function Ui.button(props: Props, onPress: () -> ()): TextButton
 		all[name] = value
 	end
 	local scale = Ui.make("UIScale", {})
-	local button: TextButton = Ui.make("TextButton", all, { scale, Ui.corner(8) })
+	local button: TextButton = Ui.make("TextButton", all, { scale, Ui.corner(12) })
 	button.Activated:Connect(function()
 		scale.Scale = 0.92
 		Ui.tween(scale, Ui.Pop, { Scale = 1 })
@@ -162,17 +256,50 @@ function Ui.button(props: Props, onPress: () -> ()): TextButton
 	return button
 end
 
--- Meniuri care nu stau unul peste altul: deschizi unul, se inchid celelalte
-local menus: { GuiObject } = {}
-function Ui.toggleMenu(panel: GuiObject)
-	if not table.find(menus, panel) then
-		table.insert(menus, panel)
+-- Buton de sticla: pentru tot ce nu e actiunea principala
+function Ui.glassButton(props: Props, onPress: () -> ()): TextButton
+	local button = Ui.button(props, onPress)
+	local corner = button:FindFirstChildOfClass("UICorner")
+	if corner then
+		corner:Destroy()
 	end
-	local opening = not panel.Visible
-	for _, other in menus do
-		other.Visible = false
+	Ui.glaze(button, 12)
+	return button
+end
+
+-- Buton de actiune: numele la stanga, tasta la dreapta. setReady(true) il face galben.
+function Ui.action(
+	props: Props,
+	text: string,
+	key: string?,
+	onPress: () -> ()
+): (TextButton, (ready: boolean, enabled: boolean?) -> ())
+	props.Text = ""
+	local button = Ui.button(props, onPress)
+	Ui.stroke(Ui.Ink, 1, 0.84).Parent = button
+	local label = Ui.label({
+		Position = UDim2.fromOffset(if key then 16 else 0, 0),
+		Size = UDim2.new(1, if key then -80 else 0, 1, 0),
+		Font = Ui.Title,
+		TextSize = props.TextSize or 18,
+		Text = text,
+		TextXAlignment = if key then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center,
+		Parent = button,
+	})
+	if key then
+		Ui.keycap(key, {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -12, 0.5, 0),
+			Parent = button,
+		})
 	end
-	panel.Visible = opening
+	local function setReady(ready: boolean, enabled: boolean?)
+		button.BackgroundColor3 = if ready then Ui.Yellow else Ui.White
+		button.BackgroundTransparency = if ready then 0 else GLASS
+		label.TextTransparency = if enabled == false then 0.5 else 0
+	end
+	setReady(false)
+	return button, setReady
 end
 
 return Ui

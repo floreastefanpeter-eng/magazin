@@ -9,9 +9,12 @@ local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local Signal = require(ReplicatedStorage.Shared.Signal)
 local State = require(script.Parent.State)
 
-local Movement = {}
+local Movement = {
+	sprintChanged = Signal.new() :: Signal.Signal<boolean>,
+}
 
 local player = Players.LocalPlayer
 local sprinting = false
@@ -22,6 +25,7 @@ local function setSprint(value: boolean)
 	if value ~= sprinting then
 		sprinting = value
 		Net.request("Sprint", value)
+		Movement.sprintChanged.fire(value)
 	end
 end
 

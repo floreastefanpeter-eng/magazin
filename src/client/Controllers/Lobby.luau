@@ -1,26 +1,27 @@
 --!strict
--- Intre runde: votul pentru harta, rezultatele si uniformele.
+-- Intre runde: votul pentru harta si rezultatele.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Maps = require(ReplicatedStorage.Shared.Maps)
 local Net = require(ReplicatedStorage.Shared.Net)
-local Outfits = require(ReplicatedStorage.Shared.Outfits)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Menu = require(script.Parent.Menu)
 local State = require(script.Parent.State)
 local Ui = require(script.Parent.Ui)
 
 local Lobby = {}
 
-local function rgb(color: { number }): Color3
-	return Color3.fromRGB(color[1], color[2], color[3])
-end
+-- produsul care reprezinta fiecare magazin pe cartonasul de vot
+local MAP_ICON = { colt = "conserva", super = "ursulet", hiper = "consola" }
+local LEFT = Enum.TextXAlignment.Left
 
 local function buildVote(gui: ScreenGui)
 	local row = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -24),
-		Size = UDim2.fromOffset(660, 130),
+		Position = UDim2.new(0.5, 0, 1, -20),
+		Size = UDim2.fromOffset(700, 124),
 		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = gui,
@@ -32,100 +33,157 @@ local function buildVote(gui: ScreenGui)
 			Padding = UDim.new(0, 12),
 		}),
 	})
-	local counters: { [string]: TextLabel } = {}
-	local outlines: { [string]: UIStroke } = {}
+	type Card = { edge: UIStroke, votes: TextLabel, fill: Frame }
+	local cards: { [string]: Card } = {}
 	local mine: string? = nil
+
+	local function refresh()
+		local round = State.round
+		local open = round ~= nil and round.phase == "intermission"
+		if not open then
+			mine = nil
+		end
+		row.Visible = open and not Menu.isOpen()
+		local total = 0
+		for id in cards do
+			total += if round then round.votes[id] or 0 else 0
+		end
+		for id, card in cards do
+			local count = if round then round.votes[id] or 0 else 0
+			local chosen = id == mine
+			card.edge.Enabled = chosen
+			card.votes.Text = if chosen
+				then `✓ {State.text("your_vote")} · {count}`
+				else State.text("votes", { count = count })
+			card.votes.TextColor3 = if chosen then Ui.Green else Ui.Soft
+			card.votes.Font = if chosen then Ui.Title else Ui.Body
+			Ui.tween(card.fill, Ui.Fast, { Size = UDim2.fromScale(count / math.max(total, 1), 1) })
+		end
+	end
+
 	for index, map in Maps.list do
-		local card = Ui.button({
-			Size = UDim2.fromOffset(200, 126),
-			BackgroundColor3 = rgb(map.accent),
+		local accent = Color3.fromRGB(map.accent[1], map.accent[2], map.accent[3])
+		local button = Ui.glassButton({
+			Size = UDim2.fromOffset(224, 120),
 			Text = "",
 			LayoutOrder = index,
 			Parent = row,
 		}, function()
 			mine = map.id
 			Net.request("Vote", map.id)
-			for id, outline in outlines do
-				outline.Enabled = id == mine
-			end
+			refresh()
 		end)
-		local outline = Ui.stroke(Ui.Yellow, 5)
-		outline.Enabled = false
-		outline.Parent = card
-		outlines[map.id] = outline
-		Ui.label({
-			Size = UDim2.new(1, -16, 0, 56),
-			Position = UDim2.fromOffset(8, 14),
-			Font = Ui.Title,
-			TextSize = 25,
-			TextColor3 = Color3.new(1, 1, 1),
-			Text = State.pick(map),
-			Parent = card,
+		local edge = Ui.stroke(Ui.Yellow, 4)
+		edge.Parent = button
+		Ui.make("Frame", {
+			Position = UDim2.fromOffset(12, 12),
+			Size = UDim2.fromOffset(58, 58),
+			BackgroundColor3 = accent,
+			BackgroundTransparency = 0.72,
+			BorderSizePixel = 0,
+			Parent = button,
+		}, { Ui.corner(16) })
+		Ui.productIcon(MAP_ICON[map.id] or "minge", {
+			Position = UDim2.fromOffset(13, 13),
+			Size = UDim2.fromOffset(56, 56),
+			Parent = button,
 		})
-		counters[map.id] = Ui.label({
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -12),
-			Size = UDim2.fromOffset(130, 30),
-			BackgroundTransparency = 0,
-			BackgroundColor3 = Ui.Yellow,
-			Font = Ui.Mono,
-			TextSize = 17,
-			Parent = card,
-		}, { Ui.corner(4) })
-	end
-	local function refresh()
-		local round = State.round
-		local open = round ~= nil and round.phase == "intermission"
-		if open and not row.Visible then
-			mine = nil
-			for _, outline in outlines do
-				outline.Enabled = false
-			end
-		end
-		row.Visible = open
-		for id, counter in counters do
-			counter.Text = State.text("votes", { count = if round then round.votes[id] or 0 else 0 })
-		end
+		Ui.label({
+			Position = UDim2.fromOffset(80, 12),
+			Size = UDim2.new(1, -88, 0, 24),
+			Font = Ui.Title,
+			TextSize = 19,
+			Text = State.pick(map),
+			TextXAlignment = LEFT,
+			Parent = button,
+		})
+		Ui.label({
+			Position = UDim2.fromOffset(80, 36),
+			Size = UDim2.new(1, -88, 0, 34),
+			TextSize = 14,
+			TextColor3 = Ui.Soft,
+			Text = State.text("map_" .. map.id),
+			TextXAlignment = LEFT,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Parent = button,
+		})
+		local votes = Ui.label({
+			Position = UDim2.fromOffset(14, 78),
+			Size = UDim2.new(1, -28, 0, 18),
+			TextSize = 14,
+			TextXAlignment = LEFT,
+			Parent = button,
+		})
+		local fill = Ui.make(
+			"Frame",
+			{ Size = UDim2.fromScale(0, 1), BackgroundColor3 = accent, BorderSizePixel = 0 },
+			{ Ui.corner(4) }
+		)
+		Ui.make("Frame", {
+			Position = UDim2.new(0, 14, 1, -18),
+			Size = UDim2.new(1, -28, 0, 7),
+			BackgroundColor3 = Ui.Ink,
+			BackgroundTransparency = 0.86,
+			BorderSizePixel = 0,
+			Parent = button,
+		}, { Ui.corner(4), fill })
+		cards[map.id] = { edge = edge, votes = votes, fill = fill }
 	end
 	State.roundChanged.connect(refresh)
+	Menu.openChanged.connect(refresh)
 	refresh()
 end
 
 local function buildResults(gui: ScreenGui)
-	local title = Ui.label({ Size = UDim2.new(1, 0, 0, 40), Font = Ui.Title, TextSize = 26, LayoutOrder = 1 })
-	local reason = Ui.label({ Size = UDim2.new(1, 0, 0, 24), TextColor3 = Ui.Grey, LayoutOrder = 2 })
+	local player = Players.LocalPlayer
+	local title = Ui.label({
+		Size = UDim2.new(1, 0, 0, 34),
+		Font = Ui.Title,
+		TextSize = 28,
+		TextXAlignment = LEFT,
+		LayoutOrder = 1,
+	})
+	local reason = Ui.label({
+		Size = UDim2.new(1, 0, 0, 24),
+		TextColor3 = Ui.Soft,
+		TextXAlignment = LEFT,
+		LayoutOrder = 2,
+	})
 	local list = Ui.make("ScrollingFrame", {
-		Size = UDim2.new(1, 0, 0, 205),
+		Size = UDim2.new(1, 0, 0, 234),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		ScrollBarThickness = 6,
-		ScrollBarImageColor3 = Ui.Grey,
+		ScrollBarThickness = 5,
+		ScrollBarImageColor3 = Ui.Soft,
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		LayoutOrder = 3,
-	}, { Ui.make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 5) }) })
+	}, { Ui.make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }) })
 	local scale = Ui.make("UIScale", {})
-	local panel = Ui.make("Frame", {
-		-- in dreapta: in stanga danseaza castigatorii
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -20, 0.55, 0),
-		Size = UDim2.fromOffset(400, 330),
-		BackgroundColor3 = Ui.Paper,
-		Visible = false,
-		Parent = gui,
-	}, {
-		scale,
-		Ui.stroke(Color3.fromRGB(205, 200, 185), 2),
-		Ui.padding(22, 16),
-		Ui.make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }),
-		title,
-		reason,
-		list,
-	})
+	local panel = Ui.glass(
+		{
+			-- in dreapta: in stanga danseaza castigatorii
+			Name = "Results",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -20, 0.5, 30),
+			Size = UDim2.fromOffset(420, 356),
+			Visible = false,
+			Parent = gui,
+		},
+		24,
+		{
+			scale,
+			Ui.padding(22, 20),
+			Ui.make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }),
+			title,
+			reason,
+			list,
+		}
+	)
 
 	Net.listen("Results", function(results: Types.Results)
 		title.Text = State.text("win_" .. results.winner)
-		title.TextColor3 = if results.winner == "shopkeeper" then Ui.Green else Ui.Red
+		title.TextColor3 = if results.winner == "shopkeeper" then Color3.fromRGB(26, 84, 168) else Ui.Red
 		reason.Text = State.text("reason_" .. results.reason)
 		for _, child in list:GetChildren() do
 			if child:IsA("Frame") then
@@ -133,47 +191,51 @@ local function buildResults(gui: ScreenGui)
 			end
 		end
 		for index, row in results.rows do
+			-- randul tau e galben, ca sa te gasesti dintr-o privire
+			local me = not row.bot and row.name == player.DisplayName
+			local reward, amount = Menu.coins({
+				Position = UDim2.fromScale(0.77, 0),
+				Size = UDim2.new(0.23, -8, 1, 0),
+				Visible = not row.bot,
+			}, 16)
+			amount.Text = `+{row.reward}`
 			Ui.make("Frame", {
-				Size = UDim2.new(1, -10, 0, 28),
-				BackgroundTransparency = 1,
+				Size = UDim2.new(1, -10, 0, 40),
+				BackgroundColor3 = if me then Ui.Yellow else Ui.White,
+				BackgroundTransparency = if me then 0.25 else 0.45,
+				BorderSizePixel = 0,
 				LayoutOrder = index,
 				Parent = list,
 			}, {
+				Ui.corner(12),
 				Ui.label({
-					Size = UDim2.fromScale(0.4, 1),
-					Font = Ui.Mono,
-					TextSize = 14,
+					Position = UDim2.fromOffset(14, 0),
+					Size = UDim2.new(0.42, -14, 1, 0),
+					Font = Ui.Title,
+					TextSize = 16,
 					Text = row.name,
 					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextWrapped = false,
-					TextXAlignment = Enum.TextXAlignment.Left,
+					TextXAlignment = LEFT,
 				}),
 				Ui.label({
-					Position = UDim2.fromScale(0.4, 0),
-					Size = UDim2.fromScale(0.3, 1),
-					Font = Ui.Mono,
+					Position = UDim2.fromScale(0.42, 0),
+					Size = UDim2.fromScale(0.33, 1),
 					TextSize = 14,
-					TextColor3 = Ui.Grey,
+					TextColor3 = Ui.Soft,
 					Text = State.text(
 						if row.role == "lobby"
 							then "phase_results"
 							elseif row.role == "escaped" then "result_escaped"
 							else "role_" .. row.role
 					),
-					TextXAlignment = Enum.TextXAlignment.Left,
+					TextXAlignment = LEFT,
 				}),
-				Ui.label({
-					Position = UDim2.fromScale(0.7, 0),
-					Size = UDim2.fromScale(0.3, 1),
-					Font = Ui.Mono,
-					TextSize = 14,
-					Text = if row.bot then "–" else "+" .. State.text("coins", { count = row.reward }),
-					TextXAlignment = Enum.TextXAlignment.Right,
-				}),
+				reward,
 			})
 		end
 		panel.Visible = true
-		scale.Scale = 0.5
+		scale.Scale = 0.8
 		Ui.tween(scale, Ui.Pop, { Scale = 1 })
 	end)
 	State.roundChanged.connect(function()
@@ -184,134 +246,10 @@ local function buildResults(gui: ScreenGui)
 	end)
 end
 
-local function buildWardrobe(gui: ScreenGui)
-	local coins = Ui.label({
-		Size = UDim2.new(1, 0, 0, 30),
-		Font = Ui.Title,
-		TextSize = 22,
-		TextXAlignment = Enum.TextXAlignment.Left,
-	})
-	local grid = Ui.make("Frame", {
-		Position = UDim2.fromOffset(0, 42),
-		Size = UDim2.new(1, 0, 1, -42),
-		BackgroundTransparency = 1,
-	}, {
-		Ui.make("UIGridLayout", {
-			CellSize = UDim2.fromOffset(150, 122),
-			CellPadding = UDim2.fromOffset(10, 10),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
-	local panel = Ui.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.46),
-		Size = UDim2.fromOffset(510, 336),
-		BackgroundColor3 = Ui.Paper,
-		Visible = false,
-		Parent = gui,
-	}, { Ui.corner(8), Ui.stroke(Ui.Ink, 3), Ui.padding(20, 16), coins, grid })
-
-	local open = Ui.button({
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 14, 1, -20),
-		Size = UDim2.fromOffset(160, 50),
-		Text = State.text("action_wardrobe"),
-		Parent = gui,
-	}, function()
-		Ui.toggleMenu(panel)
-	end)
-	Ui.button({
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.fromOffset(110, 32),
-		Text = State.text("action_close"),
-		TextSize = 15,
-		Parent = panel,
-	}, function()
-		panel.Visible = false
-	end)
-
-	local buttons: { [string]: TextLabel } = {}
-	for index, uniform in Outfits.uniforms do
-		local card = Ui.button({
-			Text = "",
-			BackgroundColor3 = Color3.fromRGB(235, 232, 222),
-			LayoutOrder = index,
-			Parent = grid,
-		}, function()
-			Net.request("Uniform", uniform.id)
-		end)
-		-- mostra: bluza + sortul uniformei
-		Ui.make("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 10),
-			Size = UDim2.fromOffset(58, 46),
-			BackgroundColor3 = rgb(uniform.outfit.top),
-			Parent = card,
-		}, {
-			Ui.corner(6),
-			Ui.make("Frame", {
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.fromScale(0.5, 1),
-				Size = UDim2.fromScale(0.62, 0.75),
-				BackgroundColor3 = rgb(uniform.outfit.extraColor or uniform.outfit.top),
-				BorderSizePixel = 0,
-			}),
-		})
-		Ui.label({
-			Position = UDim2.fromOffset(4, 60),
-			Size = UDim2.new(1, -8, 0, 24),
-			Font = Ui.Title,
-			TextSize = 13,
-			Text = State.pick(uniform),
-			Parent = card,
-		})
-		buttons[uniform.id] = Ui.label({
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -8),
-			Size = UDim2.new(1, -20, 0, 24),
-			BackgroundTransparency = 0,
-			BackgroundColor3 = Ui.Yellow,
-			Font = Ui.Mono,
-			TextSize = 14,
-			Parent = card,
-		}, { Ui.corner(4) })
-	end
-
-	local function refresh()
-		local profile = State.profile
-		coins.Text = State.text("coins", { count = profile.coins })
-		for _, uniform in Outfits.uniforms do
-			local label = buttons[uniform.id]
-			local wearing, owned = profile.uniform == uniform.id, profile.owned[uniform.id] == true
-			label.Text = if wearing
-				then State.text("equipped")
-				elseif owned then State.text("owned")
-				else State.text("coins", { count = uniform.price })
-			label.BackgroundColor3 = if wearing then Ui.Till else Ui.Yellow
-		end
-	end
-	State.profileChanged.connect(refresh)
-	refresh()
-
-	local function visibility()
-		local round = State.round
-		local onStage = round ~= nil and round.phase == "results" -- atunci se uita toti la scena
-		local inLobby = not onStage and (State.role.role == "lobby" or not State.isPlaying())
-		open.Visible = inLobby
-		if not inLobby then
-			panel.Visible = false
-		end
-	end
-	State.roundChanged.connect(visibility)
-	State.roleChanged.connect(visibility)
-end
-
 function Lobby.init()
 	local gui = Ui.screen("Lobby", 2)
 	buildVote(gui)
 	buildResults(gui)
-	buildWardrobe(gui)
 end
 
 return Lobby

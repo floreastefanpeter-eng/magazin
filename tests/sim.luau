@@ -670,6 +670,42 @@ function scenarios.client()
 	get("Fx", "broom", nil, Vector3.new(0, 3, 0), Vector3.new(5, 3, 0), false)
 	get("Blackout", 3)
 	checkEnglish(player, "interfata")
+
+	-- meniul: se deschide, da votul la o parte, estompeaza lumea si se inchide singur la inceputul rundei
+	local menu, lobbyGui = player.PlayerGui.Menu, player.PlayerGui.Lobby
+	local function press(root, name)
+		for _, item in root:GetDescendants() do
+			if item.ClassName == "TextButton" and item.Name == name then
+				item.Activated:Fire()
+				world.run(0.5)
+				return
+			end
+		end
+		check(false, "lipseste butonul " .. name)
+	end
+	local function voting()
+		for _, item in lobbyGui:GetChildren() do
+			if item:FindFirstChildOfClass("UIListLayout") and item.Name ~= "Results" then
+				return item.Visible
+			end
+		end
+		return false
+	end
+	local blur = world.game:GetService("Lighting"):FindFirstChild("MenuBlur")
+	round.phase = "intermission"
+	get("Role", { role = "lobby", basketCount = 0, teammates = {}, list = {} })
+	get("Round", round)
+	check(voting() and not menu.Window.Visible, "in lobby se vede votul")
+	for _, id in { "emotes", "uniforms" } do
+		press(menu, id)
+		check(menu.Window.Visible and menu.Window[id].Visible, `fila {id} se deschide`)
+		check(blur.Enabled and not voting(), "restul se da la o parte")
+	end
+	check(not menu.Window.emotes.Visible, "o singura fila odata")
+	round.phase = "prep"
+	get("Role", { role = "thief", basketCount = 0, teammates = {}, list = {} })
+	get("Round", round)
+	check(not menu.Window.Visible and not blur.Enabled, "meniul se inchide cand incepe runda")
 	world.run(10)
 	finish(world, "client")
 end

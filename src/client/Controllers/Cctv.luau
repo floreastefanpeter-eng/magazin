@@ -15,7 +15,7 @@ local Cctv = {}
 local player = Players.LocalPlayer
 local active = false
 local index = 1
-local overlay: Frame? = nil
+local overlay: { Frame } = {}
 local caption: TextLabel? = nil
 
 local function cameras(): { BasePart }
@@ -55,7 +55,7 @@ local function show()
 	camera.CFrame = list[index].CFrame * CFrame.new(0, 0, -1)
 	camera.FieldOfView = 80
 	if caption then
-		caption.Text = "● REC   " .. State.text("camera_name", { index = index, count = #list })
+		caption.Text = State.text("camera_name", { index = index, count = #list })
 	end
 	Ui.sound(Sounds.click, 0.4)
 end
@@ -76,8 +76,8 @@ function Cctv.close()
 		return
 	end
 	active = false
-	if overlay then
-		overlay.Visible = false
+	for _, frame in overlay do
+		frame.Visible = false
 	end
 	local camera = workspace.CurrentCamera
 	if camera then
@@ -92,11 +92,11 @@ function Cctv.toggle()
 		Cctv.close()
 	elseif allowed() then
 		active = true
-		if overlay then
-			overlay.Visible = true
+		for _, frame in overlay do
+			frame.Visible = true
 		end
-		setControls(false)
 		show()
+		setControls(false) -- la urma: poate astepta dupa scripturile Roblox
 	end
 end
 
@@ -108,45 +108,77 @@ end
 function Cctv.init()
 	local gui = Ui.screen("Cctv", 0)
 	gui.IgnoreGuiInset = true
-	local label = Ui.label({
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -84),
-		Size = UDim2.fromOffset(320, 26),
-		Font = Ui.Mono,
-		TextSize = 20,
-		TextColor3 = Color3.new(1, 1, 1),
-	})
-	caption = label
-	local frame: Frame = Ui.make("Frame", {
+	local film: Frame = Ui.make("Frame", {
 		-- mai mare decat ecranul, ca UIScale sa nu lase margini
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(2, 2),
-		BackgroundColor3 = Color3.fromRGB(10, 40, 24),
-		BackgroundTransparency = 0.78,
+		BackgroundColor3 = Color3.fromRGB(10, 40, 34),
+		BackgroundTransparency = 0.86,
 		Visible = false,
 		Parent = gui,
 	})
-	local center = Ui.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.5, 0.5),
+	-- o singura bara: inapoi, camera, inainte, iesire
+	local bar = Ui.glass(
+		{
+			Name = "Bar",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -20),
+			Size = UDim2.fromOffset(500, 68),
+			Visible = false,
+			Parent = gui,
+		},
+		18,
+		{
+			Ui.padding(8, 8),
+			Ui.make("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				Padding = UDim.new(0, 8),
+			}),
+		}
+	)
+	overlay = { film, bar }
+	local middle = Ui.make("Frame", {
+		Size = UDim2.new(0, 196, 1, 0),
 		BackgroundTransparency = 1,
-		Parent = frame,
-	}, { label })
-	overlay = frame
+		LayoutOrder = 2,
+		Parent = bar,
+	}, {
+		Ui.make("Frame", {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 14, 0.5, 0),
+			Size = UDim2.fromOffset(12, 12),
+			BackgroundColor3 = Ui.Red,
+			BorderSizePixel = 0,
+		}, { Ui.corner(6) }),
+	})
+	caption = Ui.label({
+		Position = UDim2.fromOffset(30, 0),
+		Size = UDim2.new(1, -30, 1, 0),
+		Font = Ui.Title,
+		TextSize = 18,
+		Parent = middle,
+	})
 	for _, side in { -1, 1 } do
 		Ui.button({
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, side * 70, 1, -24),
-			Size = UDim2.fromOffset(120, 48),
+			Size = UDim2.new(0, 64, 1, 0),
+			BackgroundColor3 = Ui.White,
+			BackgroundTransparency = 0.35,
 			Text = if side < 0 then "◀" else "▶",
-			TextSize = 24,
-			Parent = center,
+			TextSize = 22,
+			LayoutOrder = 2 + side,
+			Parent = bar,
 		}, function()
 			step(side)
 		end)
 	end
+	Ui.button({
+		Size = UDim2.new(0, 136, 1, 0),
+		Text = State.text("camera_exit"),
+		LayoutOrder = 4,
+		Parent = bar,
+	}, Cctv.close)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
