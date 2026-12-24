@@ -2,6 +2,7 @@
 -- Piesele de interfata. Tema: sticla. Prin panouri se vede magazinul, iar sticla prinde putin din
 -- culoarea hartii (setTint). O singura regula de culoare: galben = butonul pe care il apesi acum.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -119,20 +120,60 @@ function Ui.setTint(color: Color3)
 	end
 end
 
--- Tasta de pe tastatura, desenata mic langa numele butonului
-function Ui.keycap(key: string, props: Props): TextLabel
+-- Tasta, desenata mic langa numele butonului. Pe controller arata butonul lui.
+type Cap = { label: TextLabel, key: string, pad: string }
+local caps: { [TextLabel]: Cap } = {}
+local padInHand = false
+
+local function drawCap(cap: Cap)
+	local text = if padInHand then cap.pad else cap.key
+	cap.label.Text = text
+	cap.label.Visible = text ~= ""
+	cap.label.Size = UDim2.fromOffset(if #text > 3 then 52 elseif #text > 1 then 36 else 28, 26)
+end
+
+function Ui.keycap(key: string, pad: string, props: Props): TextLabel
 	local all: Props = {
-		Size = UDim2.fromOffset(if #key > 1 then 48 else 28, 26),
 		BackgroundTransparency = 0.88,
 		BackgroundColor3 = Ui.Ink,
 		Font = Ui.Title,
 		TextSize = 14,
-		Text = key,
 	}
 	for name, value in props do
 		all[name] = value
 	end
-	return Ui.label(all, { Ui.corner(7) })
+	local label = Ui.label(all, { Ui.corner(7) })
+	local cap = { label = label, key = key, pad = pad }
+	caps[label] = cap
+	label.Destroying:Connect(function()
+		caps[label] = nil
+	end)
+	drawCap(cap)
+	return label
+end
+
+function Ui.usesPad(): boolean
+	return padInHand
+end
+
+-- Muta selectia controllerului; nil = inapoi la joc. Cu mouse sau degetul nu face nimic.
+function Ui.focus(item: GuiObject?)
+	if padInHand or item == nil then
+		GuiService.SelectedObject = item
+	end
+end
+
+function Ui.setPad(on: boolean)
+	if on == padInHand then
+		return
+	end
+	padInHand = on
+	if not on then
+		GuiService.SelectedObject = nil
+	end
+	for _, cap in caps do
+		drawCap(cap)
+	end
 end
 
 -- Puncte pline si goale: cat e in cos, cate incarcaturi are taserul
@@ -271,7 +312,7 @@ end
 function Ui.action(
 	props: Props,
 	text: string,
-	key: string?,
+	key: { string }?, -- { tastatura, controller }; nil pe telefon
 	onPress: () -> ()
 ): (TextButton, (ready: boolean, enabled: boolean?) -> ())
 	props.Text = ""
@@ -287,7 +328,7 @@ function Ui.action(
 		Parent = button,
 	})
 	if key then
-		Ui.keycap(key, {
+		Ui.keycap(key[1], key[2], {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -12, 0.5, 0),
 			Parent = button,

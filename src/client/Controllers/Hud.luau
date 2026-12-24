@@ -514,8 +514,8 @@ end
 
 local function buildActions(gui: ScreenGui)
 	local touch = UserInputService.TouchEnabled
-	local function key(name: string): string?
-		return if touch then nil else name
+	local function key(name: string, pad: string): { string }?
+		return if touch then nil else { name, pad }
 	end
 	local column = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(1, 1),
@@ -551,13 +551,13 @@ local function buildActions(gui: ScreenGui)
 	local cameras = Ui.action(
 		{ Name = "Cameras", Size = size, LayoutOrder = 2, Parent = column },
 		State.text("action_cameras"),
-		key("C"),
+		key("C", "D↑"),
 		Cctv.toggle
 	)
 	local sprint, setRunning = Ui.action(
 		{ Size = size, LayoutOrder = 3, Parent = column },
 		State.text("action_sprint"),
-		key("Shift"),
+		key("Shift", "L3"),
 		Movement.toggleSprint
 	)
 	Movement.sprintChanged.connect(function(running)
@@ -566,7 +566,7 @@ local function buildActions(gui: ScreenGui)
 	local stash, setReady = Ui.action(
 		{ Size = UDim2.new(1, 0, 0, 64), TextSize = 22, LayoutOrder = 4, Parent = column },
 		State.text("action_stash"),
-		key("F"),
+		key("F", "Y"),
 		Hud.stash
 	)
 

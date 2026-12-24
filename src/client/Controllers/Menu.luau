@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local Audio = require(script.Parent.Audio)
 local State = require(script.Parent.State)
 local Ui = require(script.Parent.Ui)
 
@@ -14,7 +15,7 @@ local Menu = {
 	openChanged = Signal.new() :: Signal.Signal<boolean>,
 }
 
-type Tab = { page: Frame, button: TextButton, label: TextLabel }
+type Tab = { page: Frame, button: TextButton, label: TextLabel, order: number }
 type Shell = { window: Frame, dock: Frame, tabs: Frame, scale: UIScale, blur: BlurEffect }
 
 local shell: Shell? = nil
@@ -48,6 +49,22 @@ local function show(id: string?)
 			Ui.tween(parts.scale, Ui.Pop, { Scale = 1 })
 		end
 		Menu.openChanged.fire(id ~= nil)
+	end
+	Ui.focus(if id then tabs[id].button else nil)
+end
+
+-- L1 / R1 pe controller: fila dinainte, fila urmatoare
+local function turn(by: number)
+	local count, at = 0, 0
+	for name, tab in tabs do
+		count += 1
+		at = if name == current then tab.order else at
+	end
+	for name, tab in tabs do
+		if tab.order == (at + by - 1) % count + 1 then
+			show(name)
+			return
+		end
 	end
 end
 
@@ -84,7 +101,7 @@ local function build(): Shell
 	local dock = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 16, 1, -20),
-		Size = UDim2.fromOffset(176, 230),
+		Size = UDim2.fromOffset(176, 290),
 		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = gui,
@@ -98,6 +115,28 @@ local function build(): Shell
 	local purse = Ui.glass({ Size = UDim2.new(1, 0, 0, 42), Parent = dock }, 12)
 	local _, dockCoins =
 		Menu.coins({ Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -20, 1, 0), Parent = purse }, 18)
+
+	Ui.keycap("", "X", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		Parent = purse,
+	})
+	-- butonul de muzica apare doar daca avem muzica
+	if Audio.hasMusic() then
+		local sound = Ui.glassButton({
+			Name = "Music",
+			Size = UDim2.new(1, 0, 0, 42),
+			LayoutOrder = 9,
+			Text = "",
+			TextSize = 16,
+			Parent = dock,
+		}, Audio.toggleMusic)
+		local function refreshSound()
+			sound.Text = State.text(if Audio.isMuted() then "music_off" else "music_on")
+		end
+		State.profileChanged.connect(refreshSound)
+		refreshSound()
+	end
 
 	local scale = Ui.make("UIScale", {})
 	local strip = Ui.make("Frame", {
@@ -163,6 +202,12 @@ local function build(): Shell
 	UserInputService.InputBegan:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.ButtonB then
 			Menu.close()
+		elseif Menu.isOpen() and input.KeyCode == Enum.KeyCode.ButtonL1 then
+			turn(-1)
+		elseif input.KeyCode == (if Menu.isOpen() then Enum.KeyCode.ButtonR1 else Enum.KeyCode.ButtonX) then
+			if dock.Visible or Menu.isOpen() then
+				turn(1)
+			end
 		end
 	end)
 
@@ -201,7 +246,7 @@ function Menu.page(id: string, order: number, title: string): Frame
 		Parent = button,
 	})
 	parts.tabs.Size += UDim2.fromOffset(138, 0)
-	tabs[id] = { page = page, button = button, label = label }
+	tabs[id] = { page = page, button = button, label = label, order = order }
 	Ui.glassButton({
 		Name = id,
 		Size = UDim2.new(1, 0, 0, 50),

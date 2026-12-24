@@ -67,6 +67,48 @@ local entries: { [string]: Entry } = {
 	},
 	action_wardrobe = { ro = "Uniforme", en = "Uniforms" },
 	camera_name = { ro = "Camera {index}/{count}", en = "Camera {index}/{count}" },
+	coach_thief_1 = {
+		ro = "Mergi încet, ca toată lumea. Nimeni nu știe cine ești.",
+		en = "Walk slowly, like everyone else. Nobody knows who you are.",
+	},
+	coach_thief_2 = {
+		ro = "Urmează săgeata și ia un produs de pe lista ta.",
+		en = "Follow the arrow and take an item from your list.",
+	},
+	coach_thief_3 = {
+		ro = "Acum ascunde-l: apasă butonul galben.",
+		en = "Now hide it: press the yellow button.",
+	},
+	coach_thief_4 = {
+		ro = "Bravo! Adună la fel restul listei.",
+		en = "Nice! Get the rest of your list the same way.",
+	},
+	coach_thief_5 = {
+		ro = "Ai tot! Ieși pe ușa cu EXIT, fără grabă.",
+		en = "That's everything! Walk out through the EXIT.",
+	},
+	coach_keeper_1 = {
+		ro = "Hoții arată exact ca niște clienți. Imediat se deschide ușa.",
+		en = "Thieves look just like shoppers. Your door opens soon.",
+	},
+	coach_keeper_2 = {
+		ro = "Clienții adevărați plătesc la casă. Caută pe cine ascunde lucruri.",
+		en = "Real shoppers pay at the register. Look for anyone hiding items.",
+	},
+	coach_keeper_3 = {
+		ro = "Ești sigur? Folosește mătura sau taserul. Un nevinovat lovit îți strică reputația.",
+		en = "Sure? Use the broom or the taser. Hitting an innocent costs reputation.",
+	},
+	coach_keeper_4 = {
+		ro = "Deschide camerele ca să vezi tot magazinul.",
+		en = "Open the cameras to see the whole store.",
+	},
+	music_on = { ro = "Muzică: pornită", en = "Music: on" },
+	music_off = { ro = "Muzică: oprită", en = "Music: off" },
+	toast_prize = {
+		ro = "Locul {place} săptămâna trecută! +{count} monede și o coroană",
+		en = "#{place} last week! +{count} coins and a crown",
+	},
 	action_ranking = { ro = "Clasament", en = "Leaderboard" },
 	rank_thieves = { ro = "Cei mai buni hoți", en = "Best thieves" },
 	rank_thieves_unit = { ro = "Evadări", en = "Escapes" },
@@ -75,8 +117,8 @@ local entries: { [string]: Entry } = {
 	rank_wins = { ro = "Cele mai multe victorii", en = "Most wins" },
 	rank_wins_unit = { ro = "Runde câștigate", en = "Rounds won" },
 	rank_rule = {
-		ro = "Contează doar rundele cu jucători adevărați, nu cele cu boți.",
-		en = "Only rounds against real players count, not bots.",
+		ro = "Contează doar rundele cu jucători adevărați. Primii 3 din săptămână iau monede și o coroană.",
+		en = "Only rounds against real players count. The weekly top 3 win coins and a crown.",
 	},
 	rank_scope_week = { ro = "Săptămâna", en = "This week" },
 	rank_scope_all = { ro = "Mereu", en = "All time" },

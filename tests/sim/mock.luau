@@ -153,6 +153,7 @@ function Mock.new(options)
 		CharacterAdded = true,
 		InputBegan = true,
 		InputEnded = true,
+		LastInputTypeChanged = true,
 	}
 	local methods = {}
 	local meta = {}
@@ -639,6 +640,7 @@ function Mock.new(options)
 				self.Character:Destroy()
 			end
 			local rig = buildRig()
+			rig.Name = self.Name
 			rig.HumanoidRootPart.CFrame = CFrame.new(0, 3, -260)
 			rig.Parent = world.workspace
 			self.Character = rig
@@ -775,6 +777,30 @@ function Mock.new(options)
 	})
 	service("StarterGui", { SetCoreGuiEnabled = function() end, SetCore = function() end })
 	service("UserInputService").TouchEnabled = false
+	rawset(services.UserInputService, "GetLastInputType", function()
+		return world.lastInput or { Name = "Keyboard" }
+	end)
+	service("GuiService")
+	world.analytics = {}
+	local function log(kind)
+		return function(_, player, ...)
+			table.insert(world.analytics, { kind = kind, player = player, args = { ... } })
+		end
+	end
+	service("AnalyticsService", {
+		LogOnboardingFunnelStepEvent = log("step"),
+		LogCustomEvent = log("event"),
+		LogEconomyEvent = log("coins"),
+	})
+	world.badges = {}
+	service("BadgeService", {
+		UserHasBadgeAsync = function(_, user, id)
+			return world.badges[`{user}/{id}`] == true
+		end,
+		AwardBadgeAsync = function(_, user, id)
+			world.badges[`{user}/{id}`] = true
+		end,
+	})
 	service("LocalizationService").RobloxLocaleId = "ro-ro"
 	service("Lighting")
 	services.Lighting.Ambient = roblox.Color3.new()
@@ -937,7 +963,7 @@ function Mock.new(options)
 			return world.time
 		end,
 		time = function()
-			return 100000 + math.floor(world.time)
+			return 1798000000 + math.floor(world.time)
 		end,
 	}
 	ENV.warn = function(...)

@@ -650,6 +650,70 @@ function scenarios.clasament()
 	finish(world, "clasament")
 end
 
+-- Premiile: primii 3 de saptamana trecuta iau monede o singura data si poarta coroana doar in lobby
+function scenarios.premii()
+	local world = start()
+	shared(world, "Config").Badges.first_win = 77
+	local past = { thieves = { ["1"] = 9, ["2"] = 5, ["8"] = 1 }, wins = { ["2"] = 7 } }
+	for board, scores in past do
+		local last = shared(world, "RankingLogic").week(1798000000) - 1
+		local name = `MagazinTop_v1_{board}_w{last}`
+		world.ordered[name] = world.ordered[name] or {}
+		for id, score in scores do
+			world.ordered[name][id] = score
+		end
+	end
+	world.run(3)
+	local first, other = world.join("Ana", 1), world.join("Ion", 3)
+	world.run(8)
+	check(first.leaderstats.Coins.Value == 300, `locul 1 ia 300: {first.leaderstats.Coins.Value}`)
+	check(other.leaderstats.Coins.Value == 0, "ceilalti nu iau nimic")
+	check(first.Character:FindFirstChild("Crown") ~= nil, "campionul are coroana in lobby")
+	check(other.Character:FindFirstChild("Crown") == nil, "ceilalti nu au coroana")
+	world.leave(first)
+	world.run(8)
+	first = world.join("Ana", 1)
+	world.run(8)
+	check(first.leaderstats.Coins.Value == 300, "premiul nu se da de doua ori")
+	for _, player in { first, other } do
+		fire(world, player, "Ready")
+		fire(world, player, "Remember", "taughtThief", true)
+		fire(world, player, "Remember", "coins", true) -- nu e un lucru de tinut minte
+		fire(world, player, "Remember", "muted", 5)
+	end
+	check(untilPhase(world, "round", 100), "runda porneste")
+	for _, model in world.workspace:GetChildren() do
+		if model.Name == "Shopper" or model.Name == "Shopkeeper" then
+			check(model:FindFirstChild("Crown") == nil, "in magazin nimeni nu are coroana")
+		end
+	end
+	check(untilPhase(world, "results", 400), "runda se termina")
+	world.run(3)
+	local badges = 0
+	for _ in world.badges do
+		badges += 1
+	end
+	check(badges == 1, `castigatorul primeste insigna: {badges}`)
+	world.leave(first)
+	world.run(5)
+	local saved = world.saved.player_1.data
+	check(saved.flags.taughtThief == true, "tine minte tutorialul")
+	check(saved.flags.coins == nil and saved.flags.muted == nil, "si nimic altceva")
+	check(saved.rounds == 1, "numara rundele")
+	-- statisticile unui jucator nou, in ordine
+	local steps, names = "", {}
+	for _, entry in world.analytics do
+		if entry.player == other and entry.kind == "step" then
+			steps ..= entry.args[1]
+		elseif entry.kind == "event" then
+			names[entry.args[1]] = true
+		end
+	end
+	check(steps == "123", `pasii primei runde: {steps}`)
+	check(names.RoundEnd and names.TutorialDone and names.Left, "evenimentele ajung in statistici")
+	finish(world, "premii")
+end
+
 function scenarios.fara_salvari()
 	local world = start({ dataFails = true })
 	world.expectWarnings = true
@@ -730,6 +794,7 @@ function scenarios.client()
 		uniform = "albastru",
 		emotes = { wave = true, robot = true },
 		emote = "robot",
+		flags = {},
 	})
 	local boards = {}
 	for _, board in { "thieves", "keepers", "wins" } do
@@ -745,6 +810,53 @@ function scenarios.client()
 	get("Fx", "broom", nil, Vector3.new(0, 3, 0), Vector3.new(5, 3, 0), false)
 	get("Blackout", 3)
 	checkEnglish(player, "interfata")
+
+	-- tutorialul: pasii trec singuri, iar serverul afla cand e gata
+	local asked = {}
+	world.onRequest = function(name, ...)
+		asked[name] = { ... }
+	end
+	local coach = player.PlayerGui.Coach.Card
+	local function teach(role, state)
+		get("Role", {
+			role = role,
+			basketCount = 0,
+			teammates = {},
+			list = if role == "thief" then { { productId = "lapte", state = state } } else {},
+		})
+		world.run(1)
+	end
+	round.phase = "round"
+	get("Round", round)
+	teach("lobby")
+	get(
+		"Profile",
+		{ coins = 1, wins = 0, owned = {}, uniform = "clasic", emotes = {}, emote = "wave", flags = {} }
+	)
+	teach("thief", "missing")
+	check(coach.Visible, "tutorialul apare")
+	world.run(8)
+	teach("thief", "basket")
+	check(asked.Remember == nil, "inca nu a invatat")
+	teach("thief", "stashed")
+	check(asked.Remember and asked.Remember[1] == "taughtThief", "a invatat sa ascunda")
+	teach("escaped")
+	check(not coach.Visible, "dupa evadare tutorialul se inchide")
+	teach("lobby")
+	teach("thief", "missing")
+	check(not coach.Visible, "a doua oara nu mai apare")
+
+	-- controllerul: butoanele arata tastele lui
+	local Ui = world.load("src/client/Controllers/Ui.luau")
+	Ui.setPad(true)
+	local shownKeys = {}
+	for _, item in player.PlayerGui.Hud:GetDescendants() do
+		if item.ClassName == "TextLabel" then
+			shownKeys[item._.props.Text or ""] = true
+		end
+	end
+	check(shownKeys.Y and shownKeys.L3 and not shownKeys.Shift, "tastele de controller")
+	Ui.setPad(false)
 
 	-- meniul: se deschide, da votul la o parte, estompeaza lumea si se inchide singur la inceputul rundei
 	local menu, lobbyGui = player.PlayerGui.Menu, player.PlayerGui.Lobby
@@ -826,6 +938,9 @@ function scenarios.rafturi()
 		end
 	end
 	local slot = Store.layout().slots[1]
+	local camera = world.workspace.CurrentCamera
+	camera.CFrame = CFrame.new(Store.layout().width / 2, 5, Store.layout().depth / 2)
+	world.run(3)
 	local anchor
 	for _, item in Store.model():GetDescendants() do
 		if item.Name == "SlotAnchor" then
@@ -848,15 +963,28 @@ function scenarios.rafturi()
 	check(#holder:GetChildren() == before - 1, "un produs luat dispare de pe raft")
 
 	-- rafturile foarte departate de camera nu se deseneaza; cand te apropii, apar la loc
-	local camera = world.workspace.CurrentCamera
 	local home = camera.CFrame
 	camera.CFrame = home + Vector3.new(900, 0, 0)
 	world.run(1)
-	check(holder.Parent == nil, "raftul departat se ascunde")
-	camera.CFrame = anchor.CFrame
-	world.run(1)
-	check(holder.Parent == anchor, "raftul apropiat apare la loc")
+	check(anchor:FindFirstChild("Products") == nil, "de departe nu mai e niciun model")
+	check(anchor:FindFirstChild("Boxes") ~= nil, "dar raftul nu ramane gol")
 	camera.CFrame = home
+	world.run(2)
+	local back = anchor:FindFirstChild("Products")
+	check(back and #back:GetChildren() <= before - 1, "de aproape apar la loc, cu stocul bun")
+	check(anchor:FindFirstChild("Boxes") == nil, "iar cutiile dispar")
+	-- tutorialul: apare la prima runda si arata spre un raft cu un produs de pe lista
+	if world.state[player].role == "thief" then
+		local pointer = player.PlayerGui.CoachPointer
+		world.run(8)
+		check(player.PlayerGui.Coach.Card.Visible, "tutorialul apare in prima runda")
+		local wanted = false
+		for _, entry in world.state[player].list do
+			wanted = wanted
+				or (pointer.Adornee and entry.productId == pointer.Adornee:GetAttribute("Product"))
+		end
+		check(pointer.Enabled and wanted, "sageata arata spre un produs de pe lista")
+	end
 
 	-- lista de pe ecran arata chiar modelele produselor de furat
 	local role = world.state[player]
@@ -956,6 +1084,7 @@ else
 			"shopkeeper",
 			"multi",
 			"clasament",
+			"premii",
 			"fara_salvari",
 		}
 	do

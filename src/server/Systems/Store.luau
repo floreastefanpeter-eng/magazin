@@ -358,6 +358,9 @@ local function buildShell(parent: Instance, layout: Layout.Layout)
 			nil
 		)
 		sign(plate, Enum.NormalId.Back, door.text, door.color, Color3.new(1, 1, 1))
+		if door.at == layout.exit then
+			CollectionService:AddTag(plate, "ExitSign")
+		end
 	end
 	-- portile antifurt
 	for _, side in { -1, 1 } do
@@ -401,7 +404,7 @@ local function buildRegisters(parent: Instance, layout: Layout.Layout)
 			Color3.fromRGB(40, 42, 46),
 			nil
 		)
-		block(
+		local till = block(
 			parent,
 			"Register",
 			{ x0 = r.x0 + 0.6, x1 = r.x1 - 0.6, z0 = r.z0 + 0.8, z1 = r.z0 + 2 },
@@ -410,6 +413,7 @@ local function buildRegisters(parent: Instance, layout: Layout.Layout)
 			Color3.fromRGB(55, 58, 66),
 			nil
 		)
+		CollectionService:AddTag(till, "Register")
 		local screen = block(
 			parent,
 			"RegisterScreen",

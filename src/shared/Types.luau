@@ -45,6 +45,7 @@ export type ProfileView = {
 	uniform: string,
 	emotes: { [string]: boolean },
 	emote: string,
+	flags: { [string]: boolean }, -- ce a invatat si ce a ales: tutorialul, muzica oprita
 }
 
 return nil

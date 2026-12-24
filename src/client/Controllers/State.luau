@@ -23,6 +23,7 @@ local State = {
 		uniform = "clasic",
 		emotes = {},
 		emote = "wave",
+		flags = {},
 	} :: Types.ProfileView,
 	roundChanged = Signal.new() :: Signal.Signal<>,
 	roleChanged = Signal.new() :: Signal.Signal<>,

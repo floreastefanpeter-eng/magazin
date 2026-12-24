@@ -75,6 +75,18 @@ O hartă nouă înseamnă un plan nou în `PLANS` și o intrare în `Maps.luau`.
 - Locul exact se știe pentru primii 100 (atât dă Roblox); ceilalți își văd scorul și cât le lipsește.
 - Ca să meargă în Studio, activează *Game Settings → Security → Enable Studio Access to API Services*.
 
+Primii 3 din fiecare top primesc luni monede (300 / 200 / 100, o singură dată, cel mai bun loc) și o coroană. Coroana se vede doar în lobby; în magazin i-ar da de gol.
+
+## Înainte de publicare
+
+1. **Sunetele.** Încarci fișierele din `audio/` pe create.roblox.com și scrii numărul fiecăruia în `src/shared/Sounds.luau`, la `UPLOADED`. Fără ele jocul folosește sunetele incluse în Roblox și nu are muzică. Toate sunt compuse pentru jocul ăsta.
+2. **Insignele.** Le creezi pe create.roblox.com și pui numerele în `Config.Badges`: prima evadare, primul hoț prins, prima victorie, 10 victorii.
+3. **Statisticile** apar singure în Creator Dashboard, la Analytics: pașii primei runde, cine câștigă pe fiecare hartă (`RoundEnd`), când pleacă lumea (`Left`), monedele.
+
+## Controller
+
+A alege, B înapoi, X deschide meniul, L1/R1 schimbă fila, Y votează în lobby și ascunde produsul în magazin, L3 aleargă, D-pad sus deschide camerele.
+
 ## Hărțile
 
 | Hartă | Ce are special |

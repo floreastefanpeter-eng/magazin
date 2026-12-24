@@ -187,10 +187,26 @@ function Cctv.init()
 		end
 		if input.KeyCode == Enum.KeyCode.C or input.KeyCode == Enum.KeyCode.DPadUp then
 			Cctv.toggle()
-		elseif active and (input.KeyCode == Enum.KeyCode.D or input.KeyCode == Enum.KeyCode.Right) then
+		elseif
+			active
+			and (
+				input.KeyCode == Enum.KeyCode.D
+				or input.KeyCode == Enum.KeyCode.Right
+				or input.KeyCode == Enum.KeyCode.DPadRight
+			)
+		then
 			step(1)
-		elseif active and (input.KeyCode == Enum.KeyCode.A or input.KeyCode == Enum.KeyCode.Left) then
+		elseif
+			active
+			and (
+				input.KeyCode == Enum.KeyCode.A
+				or input.KeyCode == Enum.KeyCode.Left
+				or input.KeyCode == Enum.KeyCode.DPadLeft
+			)
+		then
 			step(-1)
+		elseif input.KeyCode == Enum.KeyCode.ButtonB then
+			Cctv.close()
 		end
 	end)
 	local function check()

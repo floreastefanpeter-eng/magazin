@@ -3,6 +3,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Maps = require(ReplicatedStorage.Shared.Maps)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -33,7 +34,7 @@ local function buildVote(gui: ScreenGui)
 			Padding = UDim.new(0, 12),
 		}),
 	})
-	type Card = { edge: UIStroke, votes: TextLabel, fill: Frame }
+	type Card = { button: TextButton, edge: UIStroke, votes: TextLabel, fill: Frame }
 	local cards: { [string]: Card } = {}
 	local mine: string? = nil
 
@@ -44,6 +45,10 @@ local function buildVote(gui: ScreenGui)
 			mine = nil
 		end
 		row.Visible = open and not Menu.isOpen()
+		local key = gui:FindFirstChild("VoteKey")
+		if key and key:IsA("Frame") then
+			key.Visible = row.Visible
+		end
 		local total = 0
 		for id in cards do
 			total += if round then round.votes[id] or 0 else 0
@@ -70,6 +75,7 @@ local function buildVote(gui: ScreenGui)
 			Parent = row,
 		}, function()
 			mine = map.id
+			Ui.focus(nil)
 			Net.request("Vote", map.id)
 			refresh()
 		end)
@@ -127,8 +133,26 @@ local function buildVote(gui: ScreenGui)
 			BorderSizePixel = 0,
 			Parent = button,
 		}, { Ui.corner(4), fill })
-		cards[map.id] = { edge = edge, votes = votes, fill = fill }
+		cards[map.id] = { button = button, edge = edge, votes = votes, fill = fill }
 	end
+	-- pe controller: Y te duce la vot, A alege, B te intoarce la joc
+	Ui.keycap("", "Y", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -152),
+		BackgroundTransparency = 0.1,
+		BackgroundColor3 = Ui.White,
+		Parent = Ui.make(
+			"Frame",
+			{ Name = "VoteKey", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui }
+		),
+	})
+	UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.ButtonY and row.Visible then
+			Ui.focus(cards[mine or Maps.list[1].id].button)
+		elseif input.KeyCode == Enum.KeyCode.ButtonB and row.Visible then
+			Ui.focus(nil)
+		end
+	end)
 	State.roundChanged.connect(refresh)
 	Menu.openChanged.connect(refresh)
 	refresh()

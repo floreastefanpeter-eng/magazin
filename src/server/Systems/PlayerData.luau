@@ -12,8 +12,10 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Emotes = require(ReplicatedStorage.Shared.Emotes)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Outfits = require(ReplicatedStorage.Shared.Outfits)
+local Signal = require(ReplicatedStorage.Shared.Signal)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Stats = require(script.Parent.Stats)
 
 type Profile = {
 	version: number,
@@ -23,13 +25,19 @@ type Profile = {
 	uniform: string,
 	emotes: { [string]: boolean },
 	emote: string,
+	flags: { [string]: boolean },
+	rounds: number, -- cate runde a terminat
+	prizeWeek: number, -- ultima saptamana pentru care a primit premiul
 }
 type Stored = { data: Profile?, lock: { id: string, time: number }? }
 type Session = { profile: Profile, persistent: boolean }
 
-local PlayerData = {}
+local PlayerData = {
+	loaded = Signal.new() :: Signal.Signal<Player>, -- doar cand datele adevarate au ajuns
+}
 
 local VERSION = 1
+local FLAGS = { taughtThief = true, taughtKeeper = true, muted = true }
 local COINS = Strings.get(Config.Language, "stat_coins")
 local WINS = Strings.get(Config.Language, "stat_wins")
 local LOCK_ID = if game.JobId ~= "" then game.JobId else "studio"
@@ -45,6 +53,9 @@ local function newProfile(): Profile
 		uniform = "clasic",
 		emotes = { [Emotes.default] = true },
 		emote = Emotes.default,
+		flags = {},
+		rounds = 0,
+		prizeWeek = 0,
 	}
 end
 
@@ -80,6 +91,17 @@ local function sanitize(raw: any): Profile
 	end
 	if typeof(raw.emote) == "string" and profile.emotes[raw.emote] then
 		profile.emote = raw.emote
+	end
+	if typeof(raw.flags) == "table" then
+		for name in FLAGS do
+			profile.flags[name] = if raw.flags[name] == true then true else nil
+		end
+	end
+	for _, name in { "rounds", "prizeWeek" } do
+		local value = raw[name]
+		if typeof(value) == "number" and value == value then
+			(profile :: any)[name] = math.max(0, math.floor(value))
+		end
 	end
 	return profile
 end
@@ -166,6 +188,7 @@ local function publish(player: Player, session: Session)
 		uniform = profile.uniform,
 		emotes = profile.emotes,
 		emote = profile.emote,
+		flags = profile.flags,
 	}
 	Net.toPlayer(player, "Profile", view)
 	local stats = player:FindFirstChild("leaderstats")
@@ -199,6 +222,10 @@ local function join(player: Player)
 		-- ce a castigat cat timp se incarca se aduna
 		loaded.coins += session.profile.coins
 		loaded.wins += session.profile.wins
+		loaded.rounds += session.profile.rounds
+		for name, value in session.profile.flags do
+			loaded.flags[name] = value
+		end
 		session.profile = loaded
 		session.persistent = true
 	end
@@ -207,6 +234,12 @@ local function join(player: Player)
 		return
 	end
 	publish(player, session)
+	if session.persistent then
+		if session.profile.rounds == 0 then
+			Stats.step(player, 1)
+		end
+		PlayerData.loaded.fire(player)
+	end
 end
 
 local function leave(player: Player)
@@ -230,10 +263,39 @@ function PlayerData.reward(player: Player, coins: number, won: boolean)
 		return
 	end
 	session.profile.coins += coins
+	session.profile.rounds += 1
 	if won then
 		session.profile.wins += 1
 	end
+	if session.persistent and session.profile.rounds == 1 then
+		Stats.step(player, 3)
+	end
+	Stats.earned(player, coins, session.profile.coins, "Round")
 	publish(player, session)
+end
+
+-- Cate runde a terminat; nil cat timp nu stim (datele nu s-au incarcat)
+function PlayerData.rounds(player: Player): number?
+	local session = sessions[player]
+	return if session and session.persistent then session.profile.rounds else nil
+end
+
+function PlayerData.wins(player: Player): number
+	local session = sessions[player]
+	return if session then session.profile.wins else 0
+end
+
+-- Premiul saptamanii se da o singura data, pe orice server ar intra
+function PlayerData.claimPrize(player: Player, week: number, coins: number): boolean
+	local session = sessions[player]
+	if not session or not session.persistent or session.profile.prizeWeek >= week then
+		return false
+	end
+	session.profile.prizeWeek = week
+	session.profile.coins += coins
+	Stats.earned(player, coins, session.profile.coins, "Weekly prize")
+	publish(player, session)
+	return true
 end
 
 function PlayerData.uniform(player: Player): Outfits.Outfit
@@ -270,6 +332,9 @@ function PlayerData.chooseUniform(player: Player, id: string): Purchase
 	end
 	local profile = session.profile
 	local outcome = purchase(profile, profile.owned, id, uniform.price)
+	if outcome == "bought" then
+		Stats.spent(player, uniform.price, profile.coins, "uniform_" .. id)
+	end
 	if outcome ~= "poor" then
 		profile.uniform = id
 		publish(player, session)
@@ -284,6 +349,9 @@ function PlayerData.chooseEmote(player: Player, id: string): Purchase
 	end
 	local profile = session.profile
 	local outcome = purchase(profile, profile.emotes, id, emote.price)
+	if outcome == "bought" then
+		Stats.spent(player, emote.price, profile.coins, "emote_" .. id)
+	end
 	if outcome ~= "poor" then
 		profile.emote = id
 		publish(player, session)
@@ -316,6 +384,16 @@ function PlayerData.init()
 	end
 	shop("Uniform", PlayerData.chooseUniform, "toast_bought")
 	shop("Emote", PlayerData.chooseEmote, "toast_bought_emote")
+	Net.on("Remember", 2, 5, function(player, name, value)
+		local session = sessions[player]
+		if session and typeof(name) == "string" and FLAGS[name] and typeof(value) == "boolean" then
+			local new = value and not session.profile.flags[name]
+			session.profile.flags[name] = if value then true else nil
+			if new and name ~= "muted" then
+				Stats.event(player, "TutorialDone", name)
+			end
+		end
+	end)
 end
 
 function PlayerData.start()

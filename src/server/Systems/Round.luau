@@ -14,6 +14,7 @@ local RoundLogic = require(ReplicatedStorage.Shared.RoundLogic)
 local ShoppingList = require(ReplicatedStorage.Shared.ShoppingList)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Badges = require(script.Parent.Badges)
 local Brains = require(script.Parent.Brains)
 local Cabins = require(script.Parent.Cabins)
 local GuardBot = require(script.Parent.GuardBot)
@@ -22,6 +23,7 @@ local Ranking = require(script.Parent.Ranking)
 local Shopkeepers = require(script.Parent.Shopkeepers)
 local Shoppers = require(script.Parent.Shoppers)
 local Stage = require(script.Parent.Stage)
+local Stats = require(script.Parent.Stats)
 local Store = require(script.Parent.Store)
 local StoreEvents = require(script.Parent.StoreEvents)
 
@@ -314,6 +316,10 @@ local function assignRoles(layout: Layout.Layout)
 	thievesTotal = #Shoppers.activeThieves()
 	for _, player in present do
 		sendRole(player)
+		local finished = PlayerData.rounds(player)
+		if finished and finished < 2 then
+			Stats.step(player, if finished == 0 then 2 else 4)
+		end
 	end
 end
 
@@ -380,6 +386,25 @@ local function finish(winner: Types.Side, reason: string)
 			+ entry.catches * rewards.Caught
 		if entry.player and entry.player.Parent then
 			PlayerData.reward(entry.player, reward, won)
+			Stats.event(
+				entry.player,
+				"RoundEnd",
+				mapId,
+				`{entry.side} {if won then "won" else "lost"}`,
+				reason
+			)
+			if entry.role == "escaped" then
+				Badges.give(entry.player, "first_escape")
+			end
+			if entry.catches > 0 then
+				Badges.give(entry.player, "first_catch")
+			end
+			if won then
+				Badges.give(entry.player, "first_win")
+			end
+			if PlayerData.wins(entry.player) >= 10 then
+				Badges.give(entry.player, "ten_wins")
+			end
 			if realOpponents[entry.side] then
 				Ranking.record(entry.player, {
 					thieves = if entry.role == "escaped" then 1 else 0,
@@ -561,6 +586,8 @@ function Round.start()
 	Players.PlayerAdded:Connect(toLobby)
 	Players.PlayerRemoving:Connect(function(player)
 		votes[player] = nil
+		local entry = entryOf(player)
+		Stats.event(player, "Left", phase, if entry then entry.role else "lobby", mapId)
 	end)
 	for _, player in Players:GetPlayers() do
 		toLobby(player)

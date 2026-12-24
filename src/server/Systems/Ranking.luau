@@ -12,6 +12,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local RankingLogic = require(ReplicatedStorage.Shared.RankingLogic)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
+local PlayerData = require(script.Parent.PlayerData)
 local Store = require(script.Parent.Store)
 
 local Ranking = {}
@@ -27,6 +28,8 @@ local names: { [number]: string } = {}
 local stores: { [string]: OrderedDataStore } = {}
 local walls: { [string]: { TextLabel } } = {}
 local week = 0
+local champions: { [number]: number } = {} -- cine a fost in primii 3 saptamana trecuta si pe ce loc
+local championsWeek = -1
 local broken = false -- fara acces la date (de exemplu in Studio): clasamentul ramane gol
 
 local function text(key: string): string
@@ -38,7 +41,8 @@ local function listKey(board: string, scope: string): string
 end
 
 local function storeFor(board: string, scope: string): OrderedDataStore?
-	local name = `{Config.Ranking.StoreName}_{board}_{if scope == "week" then `w{week}` else "all"}`
+	local period = if scope == "week" then `w{week}` elseif scope == "last" then `w{week - 1}` else "all"
+	local name = `{Config.Ranking.StoreName}_{board}_{period}`
 	if not stores[name] and not broken then
 		local ok, result = pcall(function()
 			return DataStoreService:GetOrderedDataStore(name)
@@ -232,6 +236,105 @@ local function answer(player: Player)
 	end
 end
 
+-- Coroana se vede doar in lobby. In magazin ar spune tuturor "aici e un jucator!"
+local MEDALS = {
+	Color3.fromRGB(255, 200, 40),
+	Color3.fromRGB(206, 212, 222),
+	Color3.fromRGB(216, 146, 92),
+}
+local function crown(player: Player, character: Model)
+	local place = champions[player.UserId]
+	if not place or character.Name ~= player.Name or character:FindFirstChild("Crown") then
+		return -- personajele din magazin nu poarta numele jucatorului
+	end
+	local head = character:WaitForChild("Head", 10)
+	if not head or not head:IsA("BasePart") or champions[player.UserId] ~= place then
+		return
+	end
+	local model = Instance.new("Model")
+	model.Name = "Crown"
+	local function piece(size: Vector3, offset: CFrame, shape: Enum.PartType)
+		local item = Instance.new("Part")
+		item.Shape = shape
+		item.Size = size
+		item.Color = MEDALS[place]
+		item.Material = Enum.Material.Metal
+		item.CanCollide, item.CanQuery, item.CanTouch, item.Massless = false, false, false, true
+		item.CFrame = head.CFrame * offset
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = head, item
+		weld.Parent = item
+		item.Parent = model
+	end
+	local top = head.Size.Y / 2 + 0.35
+	piece(
+		Vector3.new(0.4, 1.3, 1.3),
+		CFrame.new(0, top, 0) * CFrame.Angles(0, 0, math.pi / 2),
+		Enum.PartType.Cylinder
+	)
+	for index = 0, 4 do
+		local turn = CFrame.Angles(0, index * math.pi * 0.4, 0)
+		piece(
+			Vector3.new(0.24, 0.5, 0.24),
+			CFrame.new(0, top + 0.35, 0) * turn * CFrame.new(0, 0, -0.5),
+			Enum.PartType.Block
+		)
+		piece(
+			Vector3.one * 0.28,
+			CFrame.new(0, top + 0.68, 0) * turn * CFrame.new(0, 0, -0.5),
+			Enum.PartType.Ball
+		)
+	end
+	model.Parent = character
+end
+
+-- Primii 3 de saptamana trecuta: monede, o singura data, si coroana toata saptamana
+local function reward(player: Player)
+	local place = champions[player.UserId]
+	if not place then
+		return
+	end
+	local coins = Config.Ranking.Prizes[place]
+	if PlayerData.claimPrize(player, week - 1, coins) then
+		Net.toPlayer(player, "Toast", "toast_prize", { place = place, count = coins }, "good")
+	end
+	if player.Character then
+		task.spawn(crown, player, player.Character)
+	end
+end
+
+local function findChampions()
+	if championsWeek == week then
+		return
+	end
+	local mine = week
+	local found: { [number]: number } = {}
+	for _, board in RankingLogic.Boards do
+		local store = storeFor(board, "last")
+		if not store then
+			return
+		end
+		local ok, page = pcall(function()
+			return store:GetSortedAsync(false, #Config.Ranking.Prizes):GetCurrentPage()
+		end)
+		if not ok then
+			return -- mai incercam la urmatoarea citire
+		end
+		for place, item in page :: { any } do
+			local id = tonumber(item.key)
+			if id then
+				found[id] = math.min(found[id] or place, place) -- doar cel mai bun loc
+			end
+		end
+	end
+	if mine == week then
+		champions, championsWeek = found, week
+		for _, player in Players:GetPlayers() do
+			reward(player)
+		end
+	end
+end
+
 -- Doua panouri pe fatada din lobby: primii 5 ai saptamanii
 local function buildWalls()
 	local folder = Instance.new("Folder")
@@ -286,6 +389,9 @@ function Ranking.start()
 	local function join(player: Player)
 		names[player.UserId] = player.DisplayName
 		scores[player.UserId] = scores[player.UserId] or {}
+		player.CharacterAdded:Connect(function(character)
+			crown(player, character)
+		end)
 	end
 	Players.PlayerAdded:Connect(join)
 	Players.PlayerRemoving:Connect(function(player)
@@ -294,8 +400,10 @@ function Ranking.start()
 	for _, player in Players:GetPlayers() do
 		join(player)
 	end
+	PlayerData.loaded.connect(reward)
 	while true do
 		checkWeek()
+		findChampions()
 		for _, board in RankingLogic.Boards do
 			for _, scope in RankingLogic.Scopes do
 				refresh(board, scope)

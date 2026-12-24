@@ -72,7 +72,19 @@ return {
 		Caught = 30,
 	},
 
-	Ranking = { StoreName = "MagazinTop_v1", RefreshSeconds = 90 },
+	Ranking = {
+		StoreName = "MagazinTop_v1",
+		RefreshSeconds = 90,
+		Prizes = { 300, 200, 100 }, -- monede pentru primii 3 de saptamana trecuta
+	},
+
+	-- numerele insignelor create pe create.roblox.com; 0 = inca nu exista
+	Badges = {
+		first_escape = 0,
+		first_catch = 0,
+		first_win = 0,
+		ten_wins = 0,
+	} :: { [string]: number },
 
 	Data = { StoreName = "MagazinPlayers_v1", AutosaveSeconds = 90, LockSeconds = 300 },
 }

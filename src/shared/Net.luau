@@ -27,6 +27,7 @@ export type ToServer =
 	| "Uniform"
 	| "Emote"
 	| "AskRanking"
+	| "Remember"
 	| "Cheat"
 
 local NAMES = {
@@ -47,6 +48,7 @@ local NAMES = {
 	"Uniform",
 	"Emote",
 	"AskRanking",
+	"Remember",
 	"Cheat",
 }
 local FOLDER = "Remotes"
