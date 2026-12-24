@@ -919,8 +919,14 @@ function Store.buildLobby(): Vector3
 	end
 	local front =
 		part(lobby, "Facade", Vector3.new(110, 22, 4), at(0, 11, -40), Color3.fromRGB(236, 238, 234), nil)
-	local board =
-		part(lobby, "Billboard", Vector3.new(60, 9, 0.6), at(0, 15, -37.7), Color3.fromRGB(196, 62, 48), nil)
+	local board = part(
+		lobby,
+		"Billboard",
+		Vector3.new(46, 8.4, 0.6),
+		at(0, 15, -37.7),
+		Color3.fromRGB(196, 62, 48),
+		nil
+	)
 	sign(board, Enum.NormalId.Back, text("sign_lobby"), Color3.fromRGB(196, 62, 48), Color3.new(1, 1, 1))
 	for index = -4, 4 do
 		local window = part(
