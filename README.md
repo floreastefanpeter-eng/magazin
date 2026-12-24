@@ -67,6 +67,14 @@ Pentru salvarea banilor, jocul trebuie publicat și activat *Game Settings → S
 
 O hartă nouă înseamnă un plan nou în `PLANS` și o intrare în `Maps.luau`. Drumurile NPC-urilor, casele și camerele se fac singure, iar testele verifică dacă se poate ajunge peste tot.
 
+## Clasamentul
+
+În meniul din lobby e fila **Leaderboard**, cu trei topuri (evadări, hoți prinși, victorii), pe săptămână și dintotdeauna. Topul săptămânii o ia de la zero luni, la 00:00 UTC. Primii 5 se văd și pe fațada din lobby.
+
+- Contează doar rundele cu jucători adevărați de partea cealaltă; cele cu boți nu.
+- Locul exact se știe pentru primii 100 (atât dă Roblox); ceilalți își văd scorul și cât le lipsește.
+- Ca să meargă în Studio, activează *Game Settings → Security → Enable Studio Access to API Services*.
+
 ## Hărțile
 
 | Hartă | Ce are special |

@@ -358,6 +358,9 @@ function scenarios.solo_hot()
 	world.run(5)
 	check(world.saved.player_1.data.coins > 0, "banii nu s-au salvat")
 	check(world.saved.player_1.lock == nil, "blocarea nu s-a eliberat")
+	for name, data in world.ordered do
+		check(next(data) == nil, `rundele cu boti nu intra in clasament: {name}`)
+	end
 	finish(world, "solo_hot")
 end
 
@@ -570,6 +573,12 @@ function scenarios.multi()
 	end
 	world.run(2)
 	check(world.lastResults and world.lastResults.reason == "left", "fara shopkeeperi runda se termina")
+	world.run(2)
+	local escaped, listed = world.state.round.thievesEscaped, 0
+	for _, count in world.ordered["MagazinTop_v1_thieves_all"] do
+		listed += count
+	end
+	check(escaped > 0 and listed == escaped, `evadarile intra in clasament: {listed} din {escaped}`)
 	check(untilPhase(world, "round", 200), "urmatoarea runda porneste")
 	for _, player in world.players:GetPlayers() do
 		world.leave(player)
@@ -582,6 +591,63 @@ function scenarios.multi()
 	world.leave(again)
 	world.run(5)
 	finish(world, "multi")
+end
+
+-- Clasamentul: conteaza doar oamenii, iar fiecare isi vede locul
+function scenarios.clasament()
+	local world = start()
+	world.run(1)
+	local players = { world.join("Ana", 1), world.join("Radu", 2) }
+	world.run(1)
+	for _, player in players do
+		fire(world, player, "Ready")
+	end
+	check(untilPhase(world, "round", 100), "runda porneste")
+	local thief, keeper = players[1], players[2]
+	if world.state[thief].role ~= "thief" then
+		thief, keeper = keeper, thief
+	end
+	check(world.state[keeper].role == "shopkeeper", "unul e shopkeeper")
+	local Shoppers, Shopkeepers = system(world, "Shoppers"), system(world, "Shopkeepers")
+	local bots = {}
+	for _, shopper in Shoppers.activeThieves() do
+		table.insert(bots, if shopper.player then nil else shopper)
+	end
+	for _, shopper in { Shoppers.ofPlayer(thief), bots[1] } do
+		shopper.caught = true
+		Shopkeepers.caught.fire(shopper, Shopkeepers.all()[1])
+	end
+	check(untilPhase(world, "results", 400), "runda se termina")
+	world.run(3)
+	local id = tostring(keeper.UserId)
+	check(world.ordered["MagazinTop_v1_keepers_all"][id] == 1, "hotul-om conteaza, botul nu")
+
+	local view
+	local track = world.onSend
+	world.onSend = function(name, to, ...)
+		if name == "Ranking" and to == keeper then
+			view = ...
+		end
+		return track(name, to, ...)
+	end
+	fire(world, keeper, "AskRanking")
+	world.run(3)
+	check(view ~= nil, "serverul raspunde cu clasamentul")
+	local board = view.boards["keepers/week"]
+	check(board.you.rank == 1 and board.you.score == 1, "shopkeeper-ul e primul saptamana asta")
+	check(board.rows[1].name == keeper.DisplayName, "cu numele lui")
+	check(view.resetsIn > 0 and view.resetsIn <= 604800, "stie cand o ia de la zero")
+
+	-- cererile repetate nu trec de limita
+	view = nil
+	for _ = 1, 50 do
+		fire(world, keeper, "AskRanking")
+	end
+	world.run(200) -- intre timp se reciteste si topul intreg
+	fire(world, keeper, "AskRanking")
+	world.run(3)
+	check(view and view.boards["keepers/all"].you.score == 1, "scorul ramane dupa recitire")
+	finish(world, "clasament")
 end
 
 function scenarios.fara_salvari()
@@ -665,6 +731,15 @@ function scenarios.client()
 		emotes = { wave = true, robot = true },
 		emote = "robot",
 	})
+	local boards = {}
+	for _, board in { "thieves", "keepers", "wins" } do
+		boards[board .. "/week"] = {
+			rows = { { id = 7, name = "Radu", score = 12 }, { id = 1, name = "Eu", score = 9 } },
+			you = { score = 9, rank = 2, gap = 4, ahead = "Radu" },
+		}
+		boards[board .. "/all"] = { rows = {}, you = { score = 0, gap = 1 } }
+	end
+	get("Ranking", { resetsIn = 200000, boards = boards })
 	get("Taser", 2, 3)
 	get("Fx", "taser", nil, Vector3.new(0, 3, 0), Vector3.new(10, 3, 0), true)
 	get("Fx", "broom", nil, Vector3.new(0, 3, 0), Vector3.new(5, 3, 0), false)
@@ -696,7 +771,7 @@ function scenarios.client()
 	get("Role", { role = "lobby", basketCount = 0, teammates = {}, list = {} })
 	get("Round", round)
 	check(voting() and not menu.Window.Visible, "in lobby se vede votul")
-	for _, id in { "emotes", "uniforms" } do
+	for _, id in { "emotes", "uniforms", "ranking" } do
 		press(menu, id)
 		check(menu.Window.Visible and menu.Window[id].Visible, `fila {id} se deschide`)
 		check(blur.Enabled and not voting(), "restul se da la o parte")
@@ -792,6 +867,37 @@ function scenarios.rafturi()
 	check(pictures >= #role.list and #role.list > 0, "fiecare produs din lista are poza lui 3D")
 
 	check(untilPhase(world, "round", 100), "magazinul se deschide")
+	-- camerele de supraveghere: cine nu mai joaca se uita prin ele, cu bara si iesire
+	local cctv = player.PlayerGui.Cctv
+	local function press(root, name)
+		for _, item in root:GetDescendants() do
+			if item.ClassName == "TextButton" and item.Name == name then
+				item.Activated:Fire()
+			end
+		end
+		world.run(0.5)
+	end
+	world.game:GetService("ReplicatedStorage").Remotes.Role.OnClientEvent:Fire({
+		role = "escaped",
+		basketCount = 0,
+		teammates = {},
+		list = {},
+	})
+	world.run(0.2)
+	press(player.PlayerGui.Hud, "Cameras")
+	check(cctv.Bar.Visible, "camerele se deschid")
+	local captioned = false
+	for _, item in cctv:GetDescendants() do
+		captioned = captioned
+			or (
+				item.ClassName == "TextLabel"
+				and item.Text
+					== `Camera 1/{#world.game:GetService("CollectionService"):GetTagged("Cctv")}`
+			)
+	end
+	check(captioned, "se vede pe ce camera esti")
+	press(cctv, "Exit")
+	check(not cctv.Bar.Visible, "butonul Exit inchide camerele")
 	world.run(60)
 	check(untilPhase(world, "results", 400), "runda se termina")
 	check(untilPhase(world, "round", 100), "a doua runda merge si ea pe client")
@@ -841,7 +947,17 @@ elseif process.args[1] and scenarios[process.args[1]] then
 	scenarios[process.args[1]]()
 else
 	for _, name in
-		{ "client", "rafturi", "cabine", "emoteuri", "solo_hot", "shopkeeper", "multi", "fara_salvari" }
+		{
+			"client",
+			"rafturi",
+			"cabine",
+			"emoteuri",
+			"solo_hot",
+			"shopkeeper",
+			"multi",
+			"clasament",
+			"fara_salvari",
+		}
 	do
 		scenarios[name]()
 	end

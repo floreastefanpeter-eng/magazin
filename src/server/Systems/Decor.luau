@@ -641,13 +641,13 @@ function Decor.lobby(parent: Instance, center: Vector3)
 		egg(
 			parent,
 			"Arch",
-			CFrame.new(at(math.cos(angle) * 18, 1 + math.sin(angle) * 20, -8)),
+			CFrame.new(at(math.cos(angle) * 14.5, 1 + math.sin(angle) * 20, -8)),
 			Vector3.one * 2.6,
 			rainbow(step + 1)
 		)
 	end
-	bunting(parent, at(-62, 17, -20), at(-18, 14, -8))
-	bunting(parent, at(18, 14, -8), at(62, 17, -20))
+	bunting(parent, at(-62, 27, -20), at(-14, 18, -8))
+	bunting(parent, at(14, 18, -8), at(62, 27, -20))
 	-- joaca
 	gumballs(parent, at(-46, 0, -20))
 	ballPit(parent, at(-46, 0, -6))

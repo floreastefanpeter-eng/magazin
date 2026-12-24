@@ -6,6 +6,7 @@ local Layout = require("../src/shared/Layout")
 local Maps = require("../src/shared/Maps")
 local Outfits = require("../src/shared/Outfits")
 local Products = require("../src/shared/Products")
+local RankingLogic = require("../src/shared/RankingLogic")
 local RateLimiter = require("../src/shared/RateLimiter")
 local RoundLogic = require("../src/shared/RoundLogic")
 local ShopperPlan = require("../src/shared/ShopperPlan")
@@ -232,6 +233,34 @@ test("date: id-uri unice, uniforma gratuita", function()
 		end
 	end
 	equal(Outfits.uniformById.clasic.price, 0)
+end)
+
+test("clasament: saptamana incepe luni", function()
+	local monday = 1798416000 -- luni, 28 decembrie 2026, 00:00 UTC
+	equal(RankingLogic.week(monday), RankingLogic.week(monday - 1) + 1, "luni e alta saptamana")
+	equal(RankingLogic.week(monday + 7 * 86400 - 1), RankingLogic.week(monday), "duminica e aceeasi")
+	equal(RankingLogic.untilReset(monday - 1), 1)
+	equal(RankingLogic.untilReset(monday), 7 * 86400)
+end)
+
+test("clasament: scorul nou intra la locul lui", function()
+	local rows = {}
+	for id = 1, 100 do
+		rows = RankingLogic.merge(rows, { id = id, name = "J" .. id, score = id })
+	end
+	equal(rows[1].id, 100)
+	equal(RankingLogic.you(rows, 98, 98).rank, 3)
+	equal(RankingLogic.you(rows, 98, 98).gap, 2)
+	equal(RankingLogic.you(rows, 98, 98).ahead, "J99")
+	equal(RankingLogic.you(rows, 500, 0).rank, nil)
+	equal(RankingLogic.you(rows, 500, 0).gap, 2, "ca sa intri il treci pe ultimul")
+	rows = RankingLogic.merge(rows, { id = 1, name = "J1", score = 200 })
+	equal(#rows, 100, "nu se dubleaza")
+	equal(rows[1].id, 1)
+	equal(RankingLogic.you(rows, 1, 200).gap, nil, "primul nu are pe cine depasi")
+	rows = RankingLogic.merge(rows, { id = 500, name = "Nou", score = 1 })
+	equal(#rows, 100, "lista ramane de 100")
+	equal(RankingLogic.you({}, 5, 0).gap, 1, "lista goala: ajunge un punct")
 end)
 
 print(`{passed} teste trecute, {failed} picate`)

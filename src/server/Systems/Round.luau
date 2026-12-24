@@ -18,6 +18,7 @@ local Brains = require(script.Parent.Brains)
 local Cabins = require(script.Parent.Cabins)
 local GuardBot = require(script.Parent.GuardBot)
 local PlayerData = require(script.Parent.PlayerData)
+local Ranking = require(script.Parent.Ranking)
 local Shopkeepers = require(script.Parent.Shopkeepers)
 local Shoppers = require(script.Parent.Shoppers)
 local Stage = require(script.Parent.Stage)
@@ -31,6 +32,7 @@ type Entry = {
 	role: Types.Role,
 	stashed: number,
 	catches: number,
+	caughtPlayers: number, -- fara boti; doar astia conteaza in clasament
 	outfit: Outfits.Outfit?, -- cu ce era imbracat, pentru scena de la final
 }
 
@@ -213,6 +215,7 @@ local function onCaught(shopper: Shoppers.Shopper, keeper: Shopkeepers.Keeper)
 	for _, entry in entries do
 		if entry.side == "shopkeeper" and entry.name == keeper.name and entry.player == keeper.player then
 			entry.catches += 1
+			entry.caughtPlayers += if shopper.player then 1 else 0
 		end
 	end
 	Net.toAll("Toast", "toast_caught", { name = shopper.name }, "good")
@@ -238,6 +241,7 @@ local function addBotEntry(name: string, side: Types.Side, role: Types.Role, out
 		role = role,
 		stashed = 0,
 		catches = 0,
+		caughtPlayers = 0,
 		outfit = outfit,
 	})
 end
@@ -269,6 +273,7 @@ local function assignRoles(layout: Layout.Layout)
 			role = if isKeeper then "shopkeeper" else "thief",
 			stashed = 0,
 			catches = 0,
+			caughtPlayers = 0,
 		}
 		table.insert(entries, entry)
 		if isKeeper then
@@ -358,6 +363,13 @@ end
 
 local function finish(winner: Types.Side, reason: string)
 	local rows: { Types.ResultRow } = {}
+	-- clasamentul creste doar din runde cu oameni de partea cealalta
+	local realOpponents: { [string]: boolean } = {}
+	for _, entry in entries do
+		if entry.player then
+			realOpponents[if entry.side == "thieves" then "shopkeeper" else "thieves"] = true
+		end
+	end
 	for _, entry in entries do
 		local won = entry.side == winner
 		local rewards = Config.Rewards
@@ -368,6 +380,13 @@ local function finish(winner: Types.Side, reason: string)
 			+ entry.catches * rewards.Caught
 		if entry.player and entry.player.Parent then
 			PlayerData.reward(entry.player, reward, won)
+			if realOpponents[entry.side] then
+				Ranking.record(entry.player, {
+					thieves = if entry.role == "escaped" then 1 else 0,
+					keepers = entry.caughtPlayers,
+					wins = if won then 1 else 0,
+				})
+			end
 		end
 		if not entry.player or entry.player.Parent then
 			table.insert(

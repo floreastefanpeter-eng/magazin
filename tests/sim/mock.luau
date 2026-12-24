@@ -702,7 +702,55 @@ function Mock.new(options)
 	})
 	world.saved = {}
 	world.dataFails = options and options.dataFails or false
+	service("UserService", {
+		GetUserInfosByUserIdsAsync = function(_, ids)
+			task.wait(0.1)
+			local infos = {}
+			for _, id in ids do
+				table.insert(infos, { Id = id, DisplayName = `Jucator{id}`, Username = `jucator{id}` })
+			end
+			return infos
+		end,
+	})
+	world.ordered = {}
 	service("DataStoreService", {
+		GetOrderedDataStore = function(_, name)
+			local data = world.ordered[name] or {}
+			world.ordered[name] = data
+			local function work()
+				task.wait(0.1)
+				if world.dataFails then
+					error("OrderedDataStore picat (test)")
+				end
+			end
+			return {
+				IncrementAsync = function(_, key, amount)
+					work()
+					data[key] = (data[key] or 0) + amount
+					return data[key]
+				end,
+				GetAsync = function(_, key)
+					work()
+					return data[key]
+				end,
+				GetSortedAsync = function(_, ascending, size)
+					work()
+					assert(ascending == false and size <= 100)
+					local rows = {}
+					for key, value in data do
+						table.insert(rows, { key = key, value = value })
+					end
+					table.sort(rows, function(a, b)
+						return a.value > b.value
+					end)
+					return {
+						GetCurrentPage = function()
+							return table.move(rows, 1, math.min(#rows, size), 1, {})
+						end,
+					}
+				end,
+			}
+		end,
 		GetDataStore = function()
 			return {
 				UpdateAsync = function(_, key, transform)

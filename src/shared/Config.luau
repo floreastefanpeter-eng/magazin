@@ -72,5 +72,7 @@ return {
 		Caught = 30,
 	},
 
+	Ranking = { StoreName = "MagazinTop_v1", RefreshSeconds = 90 },
+
 	Data = { StoreName = "MagazinPlayers_v1", AutosaveSeconds = 90, LockSeconds = 300 },
 }

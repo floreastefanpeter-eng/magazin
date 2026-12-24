@@ -549,7 +549,7 @@ local function buildActions(gui: ScreenGui)
 		charges,
 	})
 	local cameras = Ui.action(
-		{ Size = size, LayoutOrder = 2, Parent = column },
+		{ Name = "Cameras", Size = size, LayoutOrder = 2, Parent = column },
 		State.text("action_cameras"),
 		key("C"),
 		Cctv.toggle

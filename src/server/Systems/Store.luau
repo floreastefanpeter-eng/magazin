@@ -844,8 +844,10 @@ function Store.dropOnFloor(productId: string, position: Vector3)
 end
 
 -- Parcarea in care se asteapta intre runde. O data, la pornirea serverului.
+Store.LobbyCenter = Vector3.new(0, 0, -260)
+
 function Store.buildLobby(): Vector3
-	local center = Vector3.new(0, 0, -260)
+	local center = Store.LobbyCenter
 	local lobby = Instance.new("Model")
 	lobby.Name = "Lobby"
 	local function at(x: number, y: number, z: number): Vector3

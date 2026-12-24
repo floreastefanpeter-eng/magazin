@@ -1,5 +1,5 @@
 --!strict
--- Meniul din lobby: o singura fereastra, cu cate o fila pentru emote-uri si uniforme.
+-- Meniul din lobby: o singura fereastra, cu cate o fila pentru emote-uri, uniforme si clasament.
 -- Cat e deschis, lumea din spate se estompeaza, iar restul interfetei din lobby se da la o parte.
 
 local Lighting = game:GetService("Lighting")
@@ -84,7 +84,7 @@ local function build(): Shell
 	local dock = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 16, 1, -20),
-		Size = UDim2.fromOffset(176, 170),
+		Size = UDim2.fromOffset(176, 230),
 		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = gui,
@@ -101,7 +101,7 @@ local function build(): Shell
 
 	local scale = Ui.make("UIScale", {})
 	local strip = Ui.make("Frame", {
-		Size = UDim2.fromOffset(300, 44),
+		Size = UDim2.fromOffset(8, 44),
 		BackgroundColor3 = Ui.Ink,
 		BackgroundTransparency = 0.9,
 		BorderSizePixel = 0,
@@ -183,7 +183,7 @@ function Menu.page(id: string, order: number, title: string): Frame
 		Parent = parts.window,
 	})
 	local button = Ui.button({
-		Size = UDim2.fromScale(0.5, 1),
+		Size = UDim2.new(0, 138, 1, 0),
 		BackgroundColor3 = Ui.White,
 		BackgroundTransparency = 1,
 		Text = "",
@@ -200,6 +200,7 @@ function Menu.page(id: string, order: number, title: string): Frame
 		Text = title,
 		Parent = button,
 	})
+	parts.tabs.Size += UDim2.fromOffset(138, 0)
 	tabs[id] = { page = page, button = button, label = label }
 	Ui.glassButton({
 		Name = id,

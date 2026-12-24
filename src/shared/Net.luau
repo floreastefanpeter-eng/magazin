@@ -8,8 +8,26 @@ local RunService = game:GetService("RunService")
 
 local RateLimiter = require("./RateLimiter")
 
-export type ToClient = "Round" | "Role" | "Toast" | "Results" | "Profile" | "Taser" | "Fx" | "Blackout"
-export type ToServer = "Ready" | "Vote" | "Stash" | "Sprint" | "Swing" | "Uniform" | "Emote" | "Cheat"
+export type ToClient =
+	"Round"
+	| "Role"
+	| "Toast"
+	| "Results"
+	| "Profile"
+	| "Taser"
+	| "Fx"
+	| "Blackout"
+	| "Ranking"
+export type ToServer =
+	"Ready"
+	| "Vote"
+	| "Stash"
+	| "Sprint"
+	| "Swing"
+	| "Uniform"
+	| "Emote"
+	| "AskRanking"
+	| "Cheat"
 
 local NAMES = {
 	"Round",
@@ -20,6 +38,7 @@ local NAMES = {
 	"Taser",
 	"Fx",
 	"Blackout",
+	"Ranking",
 	"Ready",
 	"Vote",
 	"Stash",
@@ -27,6 +46,7 @@ local NAMES = {
 	"Swing",
 	"Uniform",
 	"Emote",
+	"AskRanking",
 	"Cheat",
 }
 local FOLDER = "Remotes"

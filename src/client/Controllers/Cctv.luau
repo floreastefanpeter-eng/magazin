@@ -174,6 +174,7 @@ function Cctv.init()
 		end)
 	end
 	Ui.button({
+		Name = "Exit",
 		Size = UDim2.new(0, 136, 1, 0),
 		Text = State.text("camera_exit"),
 		LayoutOrder = 4,
